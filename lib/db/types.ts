@@ -75,6 +75,8 @@ export interface EngagementSnapshot {
   /** Essential Eight maturity indication + ISM evidence. */
   compliance?: E8Report;
   identityRisk?: IdentityRisk;
+  /** A recorded example run loaded for a visitor (data/demo/sample-run.json), not a live result. */
+  sample?: { recordedAt: string };
 }
 
 /** Storage boundary. Every method is tenant-scoped — the tenant is the

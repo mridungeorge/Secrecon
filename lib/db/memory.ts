@@ -109,7 +109,7 @@ export class MemoryStore implements SecStore {
   /** Accurate first-seen: the earliest stored snapshot of this scope that still contains the finding id. */
   async firstSeenOf(tenantId: string, scopeId: string): Promise<Record<string, string>> {
     const out: Record<string, string> = {};
-    for (const snap of (this.past.get(tenantId) ?? []).filter((s) => s.scopeId === scopeId)) {
+    for (const snap of (this.past.get(tenantId) ?? []).filter((s) => s.scopeId === scopeId && !s.sample)) {
       for (const f of snap.findings) if (!(f.id in out)) out[f.id] = snap.startedAt;
     }
     return out;
@@ -124,11 +124,12 @@ export class MemoryStore implements SecStore {
     this.save();
   }
   async previousFindings(tenantId: string, scopeId: string): Promise<{ findings: Finding[]; startedAt: string } | null> {
-    const last = (this.past.get(tenantId) ?? []).filter((s) => s.scopeId === scopeId).at(-1);
+    // A recorded example is never the baseline a live run is compared with.
+    const last = (this.past.get(tenantId) ?? []).filter((s) => s.scopeId === scopeId && !s.sample).at(-1);
     return last ? { findings: last.findings, startedAt: last.startedAt } : null;
   }
   async history(tenantId: string, scopeId: string, limit = 60): Promise<HistoryPoint[]> {
-    return (this.past.get(tenantId) ?? []).filter((s) => s.scopeId === scopeId).slice(-limit).map(historyPoint);
+    return (this.past.get(tenantId) ?? []).filter((s) => s.scopeId === scopeId && !s.sample).slice(-limit).map(historyPoint);
   }
   async markApplied(tenantId: string, actionId: string, state: string, detail: string): Promise<void> {
     const a = this.byTenant.get(tenantId)?.actions.find((x) => x.id === actionId);

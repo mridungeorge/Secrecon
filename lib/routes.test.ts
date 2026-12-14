@@ -71,3 +71,16 @@ test("a finding with no evidence is never reported", async () => {
   assert.deepEqual(kept.map((x: { id: string }) => x.id), ["real"]);
   assert.equal(notes.length, 2);
 });
+
+test("the example run loads at once, is labelled as a recording, and never counts as history or a baseline", async () => {
+  const { POST: samplePost } = await import("../app/api/sample/route");
+  const res = await samplePost(new Request("http://local/api/sample", { method: "POST" }));
+  assert.equal(res.status, 200);
+  const s = await (await stateGet(new Request("http://local/api/state"))).json();
+  assert.ok(s.sample?.recordedAt, "marked as a recorded example");
+  assert.ok(s.findings.length > 0);
+  assert.ok(s.actions.every((a: { state: string; applied?: string }) => a.state === "pending" && !a.applied));
+  assert.equal((await getStore().history(tenant, s.scopeId)).some((h) => h.id === s.id), false);
+  // No live run of this scope exists in the test store, so the only snapshot is the example: it must not be the baseline.
+  assert.equal(await getStore().previousFindings(tenant, s.scopeId), null);
+});

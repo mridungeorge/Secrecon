@@ -78,6 +78,8 @@ interface Snapshot {
   drift?: Drift;
   compliance?: E8Report;
   identityRisk?: IdentityRisk;
+  /** A recorded example run, not a live result. */
+  sample?: { recordedAt: string };
   /** Set when the server runs as a public demo (no accounts; one workspace per browser). */
   publicMode?: { retentionDays: number } | null;
   /** An engagement holds this workspace's lock (possibly started from another tab or left running after a disconnect). */
@@ -283,6 +285,15 @@ export default function Console() {
     };
   }, [running, refresh]);
 
+  /** Load the recorded example run: real results at once, clearly labelled as a recording. */
+  const [sampleErr, setSampleErr] = useState<string | null>(null);
+  const openSample = useCallback(async () => {
+    setSampleErr(null);
+    const res = await fetch("/api/sample", { method: "POST" });
+    if (!res.ok) { setSampleErr((await res.json().catch(() => ({}))).error ?? `could not load the example (${res.status})`); return; }
+    await refresh(true);
+  }, [refresh]);
+
   const [msg, setMsg] = useState<Record<string, string>>({});
   const [ticketing, setTicketing] = useState<string | null>(null);
   useEffect(() => {
@@ -340,7 +351,8 @@ export default function Console() {
   const tone = !hasRun ? "" : counts.critical ? "crit" : shown.length === 0 ? "good" : "";
   const fwLine = snap.frameworks ? `ATT&CK ${snap.frameworks.attackEnterprise} / ATLAS ${snap.frameworks.atlas} / OWASP LLM ${snap.frameworks.owaspLlm}` : null;
   const w = snap.postureWeights;
-  const lastRunTook = took(snap.startedAt, snap.finishedAt);
+  // The example run took its time elsewhere; only a run of this workspace says how long a run here takes.
+  const lastRunTook = snap.sample ? null : took(snap.startedAt, snap.finishedAt);
   const actionFor = (id: string) => snap.actions.find((a) => a.findingId === id && a.title.startsWith("Harden: "));
 
   // Exposure by surface: one row per part of the estate, worst first.
@@ -443,6 +455,11 @@ export default function Console() {
               Public demo, no account needed. Your results are visible only in this browser and are deleted after {snap.publicMode.retentionDays} days without use. You can scan a domain only after proving you own it with a DNS record. Fixes are proposed here but never applied.
             </p>
           )}
+          {snap.sample && (
+            <p className="pubnote" role="note">
+              You are looking at a recorded example: a real self-test run on the bundled lab targets, finished {new Date(snap.sample.recordedAt).toLocaleString()}. Nothing here describes your systems. <button className="linkbtn inline" onClick={() => run("selftest")} disabled={busy}>Run it live</button> to watch the same work happen.
+            </p>
+          )}
           {view === "dashboard" && !hasRun && (
             <div className="firstrun">
               <h2>No engagement has run yet</h2>
@@ -452,7 +469,12 @@ export default function Console() {
                 <li><span className="waypoint static"><span className="wp-n">2</span><span className="wp-t">Assess and correlate<small>Findings are linked into attack chains and mapped to frameworks</small></span></span></li>
                 <li><span className="waypoint static"><span className="wp-n">3</span><span className="wp-t">Review and approve<small>Fixes are proposed; nothing changes until you approve it</small></span></span></li>
               </Route>
-              <button className="btn" onClick={() => run("selftest")} disabled={busy}><PlayIcon />Run self-test engagement</button>
+              <div className="btnrow">
+                <button className="btn" onClick={openSample} disabled={busy}>Open an example run</button>
+                <button className="btn ghost" onClick={() => run("selftest")} disabled={busy}><PlayIcon />Run it live (about 6 minutes)</button>
+              </div>
+              <p className="fineprint">The example is a recorded self-test run on the bundled lab targets, shown exactly as it came out. A live run does the same work in front of you.</p>
+              {sampleErr && <p className="fineprint" role="alert">{sampleErr}</p>}
             </div>
           )}
 
