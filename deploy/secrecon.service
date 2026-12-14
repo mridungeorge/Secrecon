@@ -1,0 +1,17 @@
+[Unit]
+Description=SecRecon console (Next.js)
+After=network.target
+
+[Service]
+Type=simple
+# Adjust User and WorkingDirectory to match the VM (mirrors the RepoRecon unit).
+User=george_mridunus1
+WorkingDirectory=/home/george_mridunus1/secrecon
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/secrecon/secrecon.env
+ExecStart=/usr/bin/npx next start -p 3002
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

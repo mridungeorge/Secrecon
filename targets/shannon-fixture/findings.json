@@ -1,0 +1,22 @@
+[
+  {
+    "id": "mock-001",
+    "title": "Reflected input in search parameter (mock adapter placeholder)",
+    "severity": "medium",
+    "target": "/search?q=",
+    "evidence": [
+      "mock result: the mocked scanner reported a reflected parameter",
+      "this is checked-in fixture data, not output from a real exploit framework"
+    ]
+  },
+  {
+    "id": "mock-002",
+    "title": "Missing object-level authorization on a seeded resource (mock adapter placeholder)",
+    "severity": "high",
+    "target": "/api/resources/res-alice-1",
+    "evidence": [
+      "mock result: expected deny for a second identity, observed allow",
+      "this is checked-in fixture data, not output from a real exploit framework"
+    ]
+  }
+]

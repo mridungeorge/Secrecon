@@ -1,0 +1,9 @@
+# Add to the VM's Caddyfile alongside the RepoRecon/SiteRecon blocks.
+# Caddy terminates TLS and reverse-proxies to the Next server on :3002.
+secrecon.georgemridun.dev {
+    encode zstd gzip
+    # flush_interval -1: stream the live agent trace (SSE) without buffering.
+    reverse_proxy 127.0.0.1:3002 {
+        flush_interval -1
+    }
+}

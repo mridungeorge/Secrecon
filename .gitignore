@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.env*
+!.env.example
+audit/
+authorization/domains/
+data/store/
+tsconfig.tsbuildinfo
+*.log

@@ -1,0 +1,39 @@
+{
+  "name": "secrecon",
+  "version": "2.7.0",
+  "private": true,
+  "description": "Defence-only community AI security platform \u2014 blue team / SOC + adversary emulation for validation. Next.js app + CLI over one TypeScript core. Maps to ATT&CK/ATLAS/OWASP-LLM, proposes D3FEND hardening with human approval.",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "typecheck": "tsc --noEmit",
+    "cli": "tsx --env-file-if-exists=.env.local src/index.ts",
+    "target": "tsx targets/vulnerable-agent/src/server.ts",
+    "ingest": "node scripts/ingest-frameworks.mjs",
+    "eval": "tsx src/eval/run.ts",
+    "verify:rls": "node --env-file-if-exists=.env.local scripts/verify-rls.mjs",
+    "test": "tsx --test \"src/**/*.test.ts\" \"lib/**/*.test.ts\"",
+    "ingest:intel": "node scripts/ingest-intel.mjs",
+    "benchmark": "tsx src/eval/benchmark.ts",
+    "demo:active": "tsx src/eval/activeDemo.ts",
+    "benchmark:active": "tsx src/eval/activeBenchmark.ts",
+    "import:shannon": "tsx src/integrations/shannonImportCli.ts"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "yaml": "^2.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

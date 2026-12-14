@@ -1,0 +1,47 @@
+# SecRecon — Scope & Authorisation Manifest (REAL ESTATE)
+#
+# Everything here is assessed with LIVE sources. Nothing runs until every
+# surface / AI asset passes the DNS-TXT ownership check for the tenant running
+# the engagement:
+#     npm run cli -- verify <domain>          # prints the TXT record to publish
+# Run:  SECRECON_TENANT=dev npm run cli -- authorization/scope.yaml
+#
+# REVIEW BEFORE USE: the attestation below was drafted for George at his request.
+# Read it, correct anything that is wrong, and re-date it; it is your signature.
+
+version: 1
+scopeId: geostack-estate
+
+attestation:
+  owner: "GEOSTACK (George)"
+  signatory: "George"
+  statement: >
+    I own, or am authorised to assess, every asset in this manifest. This
+    assessment is defensive, read-only and inward-facing.
+  signedAt: "2026-12-13T13:00:00Z"
+  expiresAt: "2027-03-13T00:00:00Z"
+
+policy:
+  allowValidation: false      # set true ONLY once a labOnly AI endpoint below is yours and verified
+  allowChangeProposals: true
+  inference: local            # findings stay on this machine (Ollama). "nvidia" also needs SECRECON_NIM_TENANTS.
+  approvers:
+    - "George"
+
+assets:
+  # 1) Surface / web: headers, cookies, HTTP→HTTPS, certificate expiry.
+  - { kind: surface, type: host, value: "https://georgemridun.dev" }
+  # 1+2) DNS email security (SPF/DKIM/DMARC) + credential exposure (HIBP_API_KEY).
+  - { kind: surface, type: domain, value: "georgemridun.dev" }
+
+  # 3) Cloud / identity (AZURE_TENANT_ID / AZURE_CLIENT_ID / AZURE_CLIENT_SECRET).
+  #    The value must be the tenant id or one of the tenant's verified domains.
+  # - { kind: cloud, type: m365_tenant, value: "<your-tenant>.onmicrosoft.com" }
+
+  # 4) Repo / secrets (GITHUB_TOKEN with rights on the repo).
+  # - { kind: repo, type: github, value: "<owner>/<repo>" }
+
+  # 5) AI-threat. labOnly enables the tier-1 probes (with allowValidation: true),
+  #    and the host must ALSO pass the DNS-TXT ownership check. Use a
+  #    non-production deployment: the probes send benign canary prompts.
+  # - { kind: ai, type: llm_endpoint, value: "https://<your-llm-app>/chat", descriptor: "<what it is>", labOnly: true }

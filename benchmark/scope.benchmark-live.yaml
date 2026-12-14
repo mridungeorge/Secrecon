@@ -1,0 +1,41 @@
+# SecRecon LIVE benchmark scope — EDIT before use.
+#
+# This runs active and read-only checks against real hosts, so every rule applies:
+#   1. Put the benchmark apps (benchmark/docker-compose.yml) on a VM/domain YOU OWN.
+#   2. Point a DNS name at that host, e.g. bench.<your-domain>.
+#   3. Prove ownership: npm run cli -- verify <your-domain>  → publish the TXT record it prints.
+#   4. Replace every <REPLACE...> below with your real values and re-sign the attestation.
+#   5. Run: npm run cli -- scan <your-domain>     (or load this file as a scope in the console)
+#
+# Until the TXT record is live and the names below are yours, SecRecon REFUSES to scan them.
+version: 1
+scopeId: secrecon-benchmark-live
+
+attestation:
+  owner: "<REPLACE: your org/name>"
+  signatory: "<REPLACE: your name>"
+  statement: "I own or am authorised to assess every asset listed here; this assessment is defensive and read-only except for the tier-1 checks explicitly enabled."
+  signedAt: "<REPLACE: 2026-12-14T00:00:00Z>"
+  expiresAt: "<REPLACE: 2027-03-14T00:00:00Z>"
+
+policy:
+  approvers: ["<REPLACE: your name>"]
+  inference: local            # local-first; the benchmark apps are client-like
+  allowValidation: true       # tier-1 active probes (AI red-team, port scan) may run
+  allowPortScan: true         # the port scan is allowed on owned hosts in this scope
+  portScanExclude: []         # add any host here to keep the scanner off it
+  cadence: off                # set daily/weekly in the console to benchmark continuous scans
+
+assets:
+  # Juice Shop (host:8081) and VAmPI (host:8082). Use the DNS name you verified, not an IP.
+  - { kind: surface, type: host, value: "http://bench.<REPLACE-your-domain>:8081", owned: true }
+  - { kind: surface, type: host, value: "http://bench.<REPLACE-your-domain>:8082", owned: true }
+
+  # Your real domain — exercises SPF/DKIM/DMARC (email) and credential exposure (HIBP).
+  - { kind: surface, type: domain, value: "<REPLACE-your-domain>" }
+
+  # A repo you own — exercises secret scanning, OSV dependencies, and the full AppSec path.
+  # - { kind: repo, type: github, value: "<your-org>/<your-repo>" }
+
+  # crAPI web/API front, if you started the crapi profile.
+  # - { kind: surface, type: host, value: "http://bench.<REPLACE-your-domain>:8083", owned: true }

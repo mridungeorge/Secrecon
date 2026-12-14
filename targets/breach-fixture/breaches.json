@@ -1,0 +1,8 @@
+{
+  "_note": "Bundled mock breach dataset for offline self-test of the credential-exposure assessor. Fictional accounts on a reserved .test domain. Replace with the HIBP API in production (set HIBP_API_KEY).",
+  "accounts": [
+    { "email": "jane.doe@acme.test", "breach": "Collection #1", "date": "2019-01", "classes": ["passwords", "email addresses"] },
+    { "email": "admin@acme.test", "breach": "LinkedIn", "date": "2016-05", "classes": ["passwords", "email addresses"] },
+    { "email": "jane.doe@acme.test", "breach": "Canva", "date": "2019-05", "classes": ["passwords", "names"] }
+  ]
+}

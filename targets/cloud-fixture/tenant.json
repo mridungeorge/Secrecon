@@ -1,0 +1,12 @@
+{
+  "_note": "Bundled mock cloud/identity config for offline self-test of the cloud assessor. Replace with Microsoft Graph / Azure Resource Graph in production.",
+  "tenant": "acmecorp.onmicrosoft.com (fixture)",
+  "settings": { "legacyAuthEnabled": true, "securityDefaults": false },
+  "users": [
+    { "upn": "ceo@acmecorp.onmicrosoft.com", "mfa": false, "roles": ["Global Administrator"] },
+    { "upn": "it-admin@acmecorp.onmicrosoft.com", "mfa": false, "roles": ["Global Administrator"] },
+    { "upn": "svc-sync@acmecorp.onmicrosoft.com", "mfa": false, "roles": ["Global Administrator", "Privileged Role Administrator"] },
+    { "upn": "jane@acmecorp.onmicrosoft.com", "mfa": true, "roles": ["User"] },
+    { "upn": "guest@old-vendor.test", "mfa": false, "roles": ["Guest"], "lastSignIn": "2024-02-01" }
+  ]
+}

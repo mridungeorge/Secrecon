@@ -1,0 +1,39 @@
+# SecRecon live benchmark targets — deliberately vulnerable apps for exercising
+# the LIVE-ONLY assessors (surface, TLS, DNS/email, discovery, port scan) that the
+# offline `npm run benchmark` cannot reach.
+#
+# RUN THIS ONLY ON A HOST YOU OWN. SecRecon will still refuse to assess these
+# unless the host/domain passes its DNS-TXT ownership check — that gate is not
+# bypassed here. See benchmark/README.md for the full procedure.
+#
+#   docker compose -f benchmark/docker-compose.yml up -d        # Juice Shop + VAmPI
+#   docker compose -f benchmark/docker-compose.yml --profile crapi up -d   # + crAPI
+#
+# Images are official, published, deliberately-vulnerable projects. Do not expose
+# them to the public internet except transiently for an authorised scan.
+services:
+  juice-shop:                       # OWASP Juice Shop — realistic vulnerable web app
+    image: bkimminich/juice-shop:v17.1.1
+    restart: unless-stopped
+    ports: ["8081:3000"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/rest/admin/application-version"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  vampi:                            # VAmPI — vulnerable REST API that serves an OpenAPI spec
+    image: erev0s/vampi:latest
+    restart: unless-stopped
+    environment: { vulnerable: "1" }
+    ports: ["8082:5000"]
+
+  # OWASP crAPI (optional, heavier: several services). Enabled with --profile crapi.
+  # For the full, maintained crAPI stack prefer the upstream compose:
+  #   git clone https://github.com/OWASP/crAPI && docker compose -f crAPI/deploy/docker/docker-compose.yml up -d
+  # The single-service entry below is only a convenient web/API front for a quick scan.
+  crapi-web:
+    image: crapi/crapi-web:latest
+    profiles: ["crapi"]
+    restart: unless-stopped
+    ports: ["8083:80"]

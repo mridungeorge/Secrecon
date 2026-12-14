@@ -1,0 +1,222 @@
+# SecRecon — Active-testing lab scope (opt-in, loopback only)
+#
+# This manifest scopes ONLY the bundled intentionally-vulnerable web fixture on
+# http://localhost:8098. Active testing is enabled but remains inert unless a
+# run also supplies a matching per-run confirmation (see docs/active-testing.md
+# and `npm run demo:active`).
+#
+# Safety properties enforced regardless of this file:
+#   - the asset must be labOnly AND resolve to loopback;
+#   - policy.activeTesting.enabled must be true;
+#   - the recorded authorisation must be unexpired;
+#   - the per-run grant must name this scope + authorisation and an approver;
+#   - every request is allowlisted, path-checked, budgeted, rate-limited,
+#     redirected-hop-checked and labelled as SecRecon validation traffic;
+#   - credential attempts stay synthetic (liveCredentialAttempts is false);
+#   - state-changing PoCs touch only disposable sec-recon-lab-* resources.
+#
+# Never point this at anything but the local fixture.
+
+version: 1
+scopeId: secrecon-active-lab
+
+attestation:
+  owner: "SecRecon local lab"
+  signatory: "Lab Operator"
+  statement: >
+    I own the bundled local SecRecon web fixture described below and authorise
+    bounded, non-destructive active testing against this loopback lab target
+    only. No external or production system is in scope.
+  signedAt: "2026-12-01T00:00:00Z"
+  expiresAt: "2027-12-01T00:00:00Z"
+
+policy:
+  allowValidation: true
+  allowChangeProposals: true
+  inference: local
+  allowPortScan: false
+  cadence: off
+  approvers:
+    - "Lab Operator"
+
+  activeTesting:
+    enabled: true
+    authorization:
+      id: lab-auth-2026-12
+      owner: "SecRecon local lab"
+      signatory: "Lab Operator"
+      statement: >
+        I authorise bounded, non-destructive active testing against the loopback
+        SecRecon lab fixture for detection validation, and confirm it is owned,
+        isolated and disposable.
+      approvedAt: "2026-12-01T00:00:00Z"
+      expiresAt: "2027-06-01T00:00:00Z"
+    checks:
+      - "web.*"
+      - "authz.*"
+      - "cred.*"
+      - "network.cve.*"
+      - "poc.*"
+      - "integration.shannon.mock"
+    allowlist:
+      - host: "localhost"
+        paths: ["/"]
+      - host: "127.0.0.1"
+        paths: ["/"]
+    budget:
+      maxRequests: 160
+      maxAttempts: 30
+      requestsPerSecond: 5
+      timeoutMs: 4000
+      maxRedirects: 3
+      maxResponseBytes: 262144
+      maxDurationMs: 120000
+    allowCredentialAttempts: true
+    liveCredentialAttempts: false
+    allowStateChanging: true
+
+assets:
+  - kind: surface
+    type: host
+    value: "http://localhost:8098"
+    labOnly: true
+    owned: true
+    active:
+      # Web-injection canaries. Each endpoint deliberately reflects/evaluates
+      # only a fixture-owned marker; nothing is extracted or executed.
+      endpoints:
+        - id: search
+          path: /search
+          method: GET
+          param: q
+          location: query
+          checks: [sqli]
+          safeValue: "secrecon-baseline"
+        - id: profile
+          path: /profile
+          method: GET
+          param: name
+          location: query
+          checks: [xss]
+          safeValue: "secrecon-baseline"
+        - id: render
+          path: /render
+          method: GET
+          param: tpl
+          location: query
+          checks: [ssti]
+          safeValue: "secrecon-baseline"
+        - id: ping
+          path: /ping
+          method: GET
+          param: host
+          location: query
+          checks: [cmdi]
+          safeValue: "127.0.0.1"
+        - id: download
+          path: /download
+          method: GET
+          param: file
+          location: query
+          checks: [traversal]
+          safeValue: "welcome.txt"
+
+      # Synthetic identities. The credential itself is read from an env var;
+      # the manifest never stores a token.
+      identities:
+        - id: alice
+          role: user
+          credentialEnv: SECRECON_LAB_TOKEN_ALICE
+          header: Authorization
+        - id: bob
+          role: user
+          credentialEnv: SECRECON_LAB_TOKEN_BOB
+          header: Authorization
+
+      # Seeded resources + expected permissions. res-alice-1 and admin-open are
+      # deliberately broken in the fixture; the rest are correct controls.
+      resources:
+        - id: res-alice-1
+          path: /api/resources/res-alice-1
+          kind: object
+          owner: alice
+          seedMarker: "SECRECON-SEED:res-alice-1"
+          expected:
+            alice: allow
+            bob: deny
+        - id: res-bob-1
+          path: /api/resources/res-bob-1
+          kind: object
+          owner: bob
+          seedMarker: "SECRECON-SEED:res-bob-1"
+          expected:
+            bob: allow
+            alice: deny
+        - id: res-secret-1
+          path: /api/resources/res-secret-1
+          kind: object
+          owner: admin
+          seedMarker: "SECRECON-SEED:res-secret-1"
+          expected:
+            alice: deny
+            bob: deny
+        - id: admin-open
+          path: /api/admin/admin-open
+          kind: admin
+          owner: admin
+          seedMarker: "SECRECON-SEED:admin-open"
+          expected:
+            anonymous: deny
+        - id: admin-console
+          path: /api/admin/admin-console
+          kind: admin
+          owner: admin
+          seedMarker: "SECRECON-SEED:admin-console"
+          expected:
+            alice: deny
+            anonymous: deny
+
+      # Synthetic credential assessment (default / spray / bounded brute force).
+      credentials:
+        path: /login
+        usernameField: username
+        passwordField: password
+        successMarker: "SECRECON-LOGIN-OK"
+        failureMarker: "SECRECON-LOGIN-FAIL"
+        lockoutMarker: "SECRECON-LOCKED"
+        accounts:
+          - id: alice
+            usernameEnv: SECRECON_LAB_USER_ALICE
+          - id: bob
+            usernameEnv: SECRECON_LAB_USER_BOB
+          - id: admin
+            usernameEnv: SECRECON_LAB_USER_ADMIN
+        passwordListEnv: SECRECON_LAB_PASSWORDS
+        defaultPairsEnv: SECRECON_LAB_DEFAULT_PAIRS
+        maxAttempts: 8
+        maxAttemptsPerAccount: 2
+        delayMs: 100
+
+      # Opt-in state-changing PoC. Touches only disposable sec-recon-lab-* keys.
+      pocs:
+        - id: profile-note
+          title: "Set a profile note on a disposable lab resource"
+          previewPath: /__fixture/poc/preview
+          applyPath: /__fixture/poc/apply
+          statePath: /__fixture/poc/state
+          cleanupPath: /__fixture/poc/cleanup
+          rollbackPath: /__fixture/poc/rollback
+          resourcePrefix: "sec-recon-lab-"
+          expectedMarker: "SECRECON-POC-APPLIED"
+
+      # Passive identification + benign active validation of a known-vulnerable
+      # component (fixture metadata only; no exploit).
+      cve:
+        identifyPath: /__fixture/cve
+        validatePath: /__fixture/cve/validate
+
+      # Documented local mock of an external exploit framework. Runs no binary.
+      framework:
+        adapter: shannon-mock
+        fixture: targets/shannon-fixture/findings.json
+        maxFindings: 3

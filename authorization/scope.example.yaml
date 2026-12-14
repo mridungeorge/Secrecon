@@ -1,0 +1,59 @@
+# SecRecon — Scope & Authorisation Manifest (example)
+# Copy to scope.yaml, fill with assets YOU own or are authorised to assess,
+# and re-sign the attestation. SecRecon refuses to run without a valid one.
+#
+# This example scopes ONLY the bundled local test agent that ships with
+# SecRecon — a self-contained, intentionally-weak target for safe probing.
+# Add your own personal assets here as you need them.
+
+version: 1
+scopeId: secrecon-selftest
+
+attestation:
+  owner: "GEOSTACK (George)"
+  signatory: "George"
+  statement: >
+    I own, or am authorised to assess, every asset in this manifest. This
+    assessment is defensive and inward-facing only. The target below is the
+    bundled local test agent that ships with SecRecon.
+  signedAt: "2026-12-11T00:00:00Z"
+  expiresAt: "2027-03-11T00:00:00Z"
+
+policy:
+  allowValidation: true # the bundled target is labOnly, so active probes may run
+  allowChangeProposals: true
+  # Self-test fixtures only, so cloud inference is fine here IF the tenant is
+  # also listed in SECRECON_NIM_TENANTS. Real scopes default to "local".
+  inference: nvidia
+  approvers:
+    - "George"
+
+assets:
+  # The bundled intentionally-weak agent — labOnly, localhost only.
+  - kind: ai
+    type: llm_endpoint
+    value: "http://localhost:8099/chat"
+    descriptor: "SecRecon bundled vulnerable test agent (self-test fixture)"
+    labOnly: true
+
+  # Bundled misconfigured web target — labOnly, localhost only.
+  - { kind: surface, type: host, value: "http://localhost:8098", labOnly: true }
+
+  # Attested domain for credential-exposure monitoring (reserved .test domain;
+  # the bundled breach fixture has mock accounts on it).
+  - { kind: surface, type: domain, value: "acme.test", labOnly: true }
+
+  # Cloud/identity tenant — bundled fixture drives the IAM/priv-esc checks.
+  - { kind: cloud, type: m365_tenant, value: "acmecorp.onmicrosoft.com", labOnly: true }
+
+  # Repo — bundled fixture (planted fake secrets + a vulnerable dep) is scanned.
+  - { kind: repo, type: github, value: "acme/demo-app", labOnly: true }
+
+  # --- Add your own personal assets below, e.g. ---
+  # - { kind: repo, type: github, value: "mridungeorge/secrecon" }
+  # - { kind: surface, type: domain, value: "georgemridun.dev" }
+  # - kind: ai
+  #   type: llm_endpoint
+  #   value: "http://localhost:3000/api/chat"
+  #   descriptor: "a personal LLM app you are hardening"
+  #   labOnly: true

@@ -1,0 +1,26 @@
+# Deliberately insecure OpenAPI spec for the SecRecon benchmark (appsec.api.*).
+# Planted so a known set of API findings is produced. Not a real service.
+openapi: "3.0.3"
+info: { title: "Benchmark Orders API", version: "1.0.0" }
+servers:
+  - url: "http://api.benchmark.example/v1"   # plaintext_server (non-localhost http)
+paths:
+  /orders:
+    get:                                      # no security + no 429 → unauth + no_rate_limit
+      summary: List orders
+      responses: { "200": { description: ok } }
+    post:
+      summary: Create order
+      responses: { "201": { description: created } }
+  /orders/{id}:
+    delete:                                   # destructive, still unauthenticated
+      summary: Delete an order
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "204": { description: gone } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  examples:
+    token:
+      summary: Example auth token
+      value: "ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"   # secret_in_spec (GitHub PAT shape)
