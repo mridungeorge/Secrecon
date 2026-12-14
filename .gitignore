@@ -2,7 +2,10 @@ node_modules/
 .next/
 .env*
 !.env.example
-audit/
+# planted fake secrets the repo self-test expects to find
+!targets/repo-fixture/.env
+# runtime audit logs at the project root only (src/audit/ is source code)
+/audit/
 authorization/domains/
 data/store/
 tsconfig.tsbuildinfo
