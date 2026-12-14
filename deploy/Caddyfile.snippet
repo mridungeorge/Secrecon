@@ -1,7 +1,17 @@
 # Add to the VM's Caddyfile alongside the RepoRecon/SiteRecon blocks.
-# Caddy terminates TLS and reverse-proxies to the Next server on :3002.
+# Caddy terminates TLS, asks for a password, and reverse-proxies to the Next
+# server, which listens on 127.0.0.1:3002 only.
+#
+# Private single-user mode (no Supabase): the password below is the only lock.
+# Make the hash on the VM with:   caddy hash-password
+# and paste it in place of <bcrypt-hash>. Never put the plain password here.
 secrecon.georgemridun.dev {
     encode zstd gzip
+    basic_auth {
+        george <bcrypt-hash>
+    }
+    # Keep it out of search engines; it is a private console.
+    header X-Robots-Tag "noindex, nofollow"
     # flush_interval -1: stream the live agent trace (SSE) without buffering.
     reverse_proxy 127.0.0.1:3002 {
         flush_interval -1

@@ -1,5 +1,43 @@
 # Deploying SecRecon on the GCP VM
 
+## Choose a mode
+
+- **Private (recommended for now): just you, no Supabase.** Caddy asks for a
+  password; the app listens on loopback only; data is saved to a file on the VM.
+  Follow "Private single-user setup" below.
+- **Community: other people sign in with their own accounts.** Needs a Supabase
+  project, migrations and `npm run verify:rls`. See "Supabase" at the end.
+
+## Private single-user setup
+
+Put these in `/etc/secrecon/secrecon.env` (root-owned, mode 600):
+
+```bash
+NODE_ENV=production
+PORT=3002
+# No Supabase: sign-in is off, so the app refuses to serve unless you confirm
+# it sits behind Caddy's password and listens on loopback only.
+SECRECON_ALLOW_NO_AUTH=1
+# Keep engagements, decisions and verified domains across restarts.
+SECRECON_STORE_FILE=/home/george_mridunus1/secrecon/data/store/store.json
+# The name approvals are recorded under; must be in the scope's approvers.
+SECRECON_APPROVER=George
+# Copy this from your local .env.local. The DNS ownership record is derived
+# from it, so a different secret means a different TXT value to publish.
+SECRECON_VERIFY_SECRET=
+# AI analysis (optional). Without these the analysis is deterministic.
+# NVIDIA_API_KEY=
+# NVIDIA_MODEL=nvidia/nemotron-3-ultra-550b-a55b
+# NVIDIA_FALLBACK_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b
+# SECRECON_NIM_TENANTS=dev     # and set `inference: nvidia` in the scope
+```
+
+Then install the service and add `deploy/Caddyfile.snippet` with a password
+hash from `caddy hash-password`. Check from outside that
+`https://secrecon.georgemridun.dev` asks for the password, and that
+`http://<vm-ip>:3002` does not answer.
+
+
 Mirrors the RepoRecon / SiteRecon setup: Caddy fronts a systemd-managed Next
 server, with a `deploy.sh` wrapper and a fine-grained GitHub token for pulls.
 

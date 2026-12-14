@@ -9,7 +9,8 @@ User=george_mridunus1
 WorkingDirectory=/home/george_mridunus1/secrecon
 Environment=NODE_ENV=production
 EnvironmentFile=/etc/secrecon/secrecon.env
-ExecStart=/usr/bin/npx next start -p 3002
+# Loopback only: the console is reached through Caddy (TLS + password), never on :3002 directly.
+ExecStart=/usr/bin/npx next start -p 3002 -H 127.0.0.1
 Restart=on-failure
 RestartSec=5
 
