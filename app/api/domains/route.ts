@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { clientIp, isPublic, publicLimits } from "@/lib/public";
 import { z } from "zod";
 import { getStore } from "@/lib/store";
 import { resolveActor, resolveTenantId } from "@/lib/tenant";
@@ -55,6 +56,10 @@ export async function POST(req: Request) {
   const body = parsed.data;
   if (!(await allowShared(`dom:${tenantId}`, 30, 10 * 60_000))) {
     return NextResponse.json({ error: "too many requests; try again in a few minutes" }, { status: 429 });
+  }
+  // A new browser is a new workspace, so the public demo also limits by address.
+  if (isPublic() && !(await allowShared(`pub-dom:${clientIp(req)}`, publicLimits().domainChecksPerIpPerHour, 60 * 60_000))) {
+    return NextResponse.json({ error: "too many domain checks from this address; try again later" }, { status: 429 });
   }
   try {
     const domain = normalizeDomain(body.domain);

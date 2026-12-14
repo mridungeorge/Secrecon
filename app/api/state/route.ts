@@ -4,6 +4,7 @@ import { resolveTenantId } from "@/lib/tenant";
 import { engagementProgress } from "@/lib/rateLimit";
 import { POSTURE_WEIGHTS } from "@/lib/engine";
 import { FRAMEWORK_VERSIONS } from "@/src/frameworks";
+import { isPublic, retentionDays } from "@/lib/public";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,5 +20,7 @@ export async function GET(req: Request) {
     postureWeights: POSTURE_WEIGHTS,
     running: progress !== null,
     progress,
+    /** Public demo: the console hides what a visitor may not do and says how long their data is kept. */
+    publicMode: isPublic() ? { retentionDays: retentionDays() } : null,
   });
 }

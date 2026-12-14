@@ -228,7 +228,7 @@ export async function* runEngagementStream(
   const agentEvents: AgentEvent[] = [];
   let wake: () => void = () => {};
   let agentsDone = false;
-  const routed = resolveInference(scope.manifest.policy.inference, tenantId);
+  const routed = resolveInference(scope.manifest.policy.inference, tenantId, process.env, scope.manifest.assets.every((a) => a.labOnly));
   audit.write("inference_routed", { mode: scope.manifest.policy.inference, reason: routed.reason });
   yield { t: "line", cls: "dim", text: `inference: ${routed.reason}` };
   const agentRun = runAgents(real, fw, { cfg: routed.cfg, onEvent: (e) => { agentEvents.push(e); wake(); } })

@@ -43,6 +43,11 @@ export function acquireEngagement(tenantId: string): (() => void) | null {
   return () => running.delete(tenantId);
 }
 
+/** How many engagements are running across all workspaces (public mode caps this). */
+export function runningCount(): number {
+  return running.size;
+}
+
 /** Record the phase a running engagement has reached (ignored once the run is released). */
 export function noteEngagementPhase(tenantId: string, i: number, phase: string): void {
   const p = running.get(tenantId);

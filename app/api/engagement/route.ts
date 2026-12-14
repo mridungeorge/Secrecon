@@ -1,7 +1,9 @@
 import { runEngagementStream } from "@/lib/engine";
 import { resolveActor, resolveTenantId } from "@/lib/tenant";
 import { resolveScopeEntry } from "@/lib/scopes";
-import { acquireEngagement, allowShared, noteEngagementPhase } from "@/lib/rateLimit";
+import { acquireEngagement, allowShared, noteEngagementPhase, runningCount } from "@/lib/rateLimit";
+import { clientIp, isPublic, publicLimits } from "@/lib/public";
+import { purgeExpiredVisitors } from "@/lib/retention";
 import { grantForScope, grantFromPhrase } from "@/src/active/gate";
 import type { ScopeManifest } from "@/src/authorization/scope.schema";
 import type { ActiveGrant } from "@/src/active/types";
@@ -14,7 +16,7 @@ import type { ActiveGrant } from "@/src/active/types";
  * everything again before any request.
  */
 function activeGrantFromRequest(req: Request, manifest: ScopeManifest): ActiveGrant | undefined {
-  if (process.env.SECRECON_ACTIVE_TESTING !== "1") return undefined;
+  if (process.env.SECRECON_ACTIVE_TESTING !== "1" || isPublic()) return undefined;
   const header = req.headers.get("x-secrecon-confirm-active")?.trim();
   if (!header) return undefined;
   const authId = manifest.policy.activeTesting?.authorization?.id;
@@ -53,10 +55,20 @@ export async function GET(req: Request) {
         const entry = await resolveScopeEntry(tenantId, key);
         if (!entry) throw new Error("unknown scope for this workspace");
         if (!(await allowShared(`eng:${tenantId}`, 12, 60 * 60_000))) throw new Error("engagement limit reached (12 per hour); try again later");
+        if (isPublic()) {
+          const lim = publicLimits();
+          await purgeExpiredVisitors();
+          if (runningCount() >= lim.concurrentRuns) throw new Error("the public demo is busy right now; try again in a few minutes");
+          if (!(await allowShared(`pub-ip:${clientIp(req)}`, lim.runsPerIpPerHour, 60 * 60_000))) throw new Error(`the public demo allows ${lim.runsPerIpPerHour} run${lim.runsPerIpPerHour === 1 ? "" : "s"} per hour from one address; try again later`);
+          if (!(await allowShared("pub-day", lim.runsPerDay, 24 * 60 * 60_000))) throw new Error("the public demo has reached today's run limit; try again tomorrow");
+        }
         release = acquireEngagement(tenantId);
         if (!release) throw new Error("an engagement is already running for this workspace");
         let manifest = entry.manifest;
-        if (entry.kind === "selftest") {
+        if (entry.kind === "selftest" && isPublic()) {
+          // A visitor's self-test is theirs: decisions on it are recorded as "Visitor", never under the operator's name.
+          manifest = { ...manifest, policy: { ...manifest.policy, approvers: ["Visitor"] } };
+        } else if (entry.kind === "selftest") {
           // The bundled fixture belongs to nobody: whoever runs the self-test may decide its (proposal-only) actions.
           const actor = await resolveActor();
           if (actor && !manifest.policy.approvers.includes(actor)) {

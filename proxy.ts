@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, isAuthEnabled, noAuthBlocked } from "@/lib/auth/config";
+import { VISITOR_COOKIE, isPublic, retentionDays, visitorId } from "@/lib/public";
 
 /**
  * Runs on every request (Next 16 "proxy", formerly middleware):
@@ -41,6 +42,15 @@ export async function proxy(req: NextRequest) {
   headers.set("x-nonce", nonce);
   headers.set("content-security-policy", csp);
 
+  // Public mode: a browser without a workspace gets one. The id is added to this request too, so the
+  // very first API call already lands in the new workspace.
+  let newVisitor: string | null = null;
+  if (isPublic() && !visitorId(req.headers.get("cookie"))) {
+    newVisitor = crypto.randomUUID();
+    const prior = (req.headers.get("cookie") ?? "").split(";").map((c) => c.trim()).filter((c) => c && !c.startsWith(`${VISITOR_COOKIE}=`));
+    headers.set("cookie", [...prior, `${VISITOR_COOKIE}=${newVisitor}`].join("; "));
+  }
+
   let res = NextResponse.next({ request: { headers } });
 
   if (isAuthEnabled()) {
@@ -68,6 +78,11 @@ export async function proxy(req: NextRequest) {
     }
   }
 
+  if (newVisitor) {
+    res.cookies.set(VISITOR_COOKIE, newVisitor, {
+      httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: retentionDays() * 86_400,
+    });
+  }
   res.headers.set("content-security-policy", csp);
   return res;
 }

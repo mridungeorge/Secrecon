@@ -37,3 +37,10 @@ test("a non-loopback 'local' endpoint is refused", () => {
 test("none disables the agents", () => {
   assert.equal(resolveInference("none", "dev", { ...NIM, ...OLLAMA }).cfg, null);
 });
+
+test("a lab-only scope may use NVIDIA for any tenant only when SECRECON_NIM_LAB=1; a real scope still needs the tenant listed", () => {
+  const env = { NVIDIA_API_KEY: "k", SECRECON_NIM_LAB: "1" };
+  assert.equal(resolveInference("nvidia", "v_x", env, true).cfg?.provider, "nvidia");
+  assert.equal(resolveInference("nvidia", "v_x", env, false).cfg, null);
+  assert.equal(resolveInference("nvidia", "v_x", { NVIDIA_API_KEY: "k" }, true).cfg, null);
+});

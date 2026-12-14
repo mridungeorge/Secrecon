@@ -19,9 +19,10 @@ export function isAuthEnabled(): boolean {
 
 /**
  * A production server with sign-in off would hand the console to anyone who can reach it. It refuses to
- * serve unless the operator states it is a loopback-only box (SECRECON_ALLOW_NO_AUTH=1).
+ * serve unless the operator states it is a loopback-only box (SECRECON_ALLOW_NO_AUTH=1), or chooses
+ * public mode (SECRECON_PUBLIC=1), where every browser gets its own isolated workspace (lib/public.ts).
  */
 export function noAuthBlocked(env: Record<string, string | undefined> = process.env): boolean {
   const authOn = Boolean((env.NEXT_PUBLIC_SUPABASE_URL ?? env.SUPABASE_URL) && env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-  return env.NODE_ENV === "production" && !authOn && env.SECRECON_ALLOW_NO_AUTH !== "1";
+  return env.NODE_ENV === "production" && !authOn && env.SECRECON_ALLOW_NO_AUTH !== "1" && env.SECRECON_PUBLIC !== "1";
 }

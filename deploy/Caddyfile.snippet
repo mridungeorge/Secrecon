@@ -2,6 +2,8 @@
 # Caddy terminates TLS, asks for a password, and reverse-proxies to the Next
 # server, which listens on 127.0.0.1:3002 only.
 #
+# Public demo (SECRECON_PUBLIC=1): delete the basic_auth block; the app gives
+# each browser its own workspace.
 # Private single-user mode (no Supabase): the password below is the only lock.
 # Make the hash on the VM with:   caddy hash-password
 # and paste it in place of <bcrypt-hash>. Never put the plain password here.

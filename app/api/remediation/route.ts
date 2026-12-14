@@ -7,6 +7,7 @@ import { approverFor } from "@/lib/approver";
 import { allowShared } from "@/lib/rateLimit";
 import { AuditLog } from "@/src/audit/auditLog";
 import { ensureFixtures } from "@/lib/target";
+import { isPublic } from "@/lib/public";
 import { executeRemediation, RemediationRefused, REMEDIATORS } from "@/src/remediation";
 
 export const runtime = "nodejs";
@@ -30,6 +31,7 @@ export async function GET(req: Request) {
  * called by the scheduler. All gating lives in executeRemediation.
  */
 export async function POST(req: Request) {
+  if (isPublic()) return NextResponse.json({ error: "changes are never applied from the public demo" }, { status: 403 });
   const tenantId = await resolveTenantId(req);
   if (!can(await resolveRole(), "remediate")) return NextResponse.json({ error: "your role may not apply remediations (needs the remediate permission)" }, { status: 403 });
   const parsed = Body.safeParse(await req.json().catch(() => null));

@@ -78,6 +78,8 @@ interface Snapshot {
   drift?: Drift;
   compliance?: E8Report;
   identityRisk?: IdentityRisk;
+  /** Set when the server runs as a public demo (no accounts; one workspace per browser). */
+  publicMode?: { retentionDays: number } | null;
   /** An engagement holds this workspace's lock (possibly started from another tab or left running after a disconnect). */
   running?: boolean;
   progress?: { startedAt: string; i: number | null; phase: string | null } | null;
@@ -436,6 +438,11 @@ export default function Console() {
         </header>
 
         <main>
+          {snap.publicMode && (
+            <p className="pubnote" role="note">
+              Public demo, no account needed. Your results are visible only in this browser and are deleted after {snap.publicMode.retentionDays} days without use. You can scan a domain only after proving you own it with a DNS record. Fixes are proposed here but never applied.
+            </p>
+          )}
           {view === "dashboard" && !hasRun && (
             <div className="firstrun">
               <h2>No engagement has run yet</h2>
@@ -704,7 +711,7 @@ export default function Console() {
                               <div className="btnrow">
                                 <span className={"chip state-" + a.state}>{a.state}</span>
                                 {a.applied && <span className="chip">{a.applied.replace("_", " ")}</span>}
-                                {a.state === "approved" && a.remediator && a.applied !== "applied" && (
+                                {a.state === "approved" && a.remediator && a.applied !== "applied" && !snap.publicMode && (
                                   <>
                                     <button className="btn ghost sm" onClick={() => remediate(a, "rehearse")}>Rehearse (apply, then roll back)</button>
                                     <button className="btn sm" onClick={() => remediate(a, "apply")}>Apply</button>

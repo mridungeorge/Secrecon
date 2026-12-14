@@ -6,13 +6,14 @@ import { approverFor } from "@/lib/approver";
 import { allowShared } from "@/lib/rateLimit";
 import { AuditLog } from "@/src/audit/auditLog";
 import { createTicket, ticketingConfigured } from "@/src/remediation/ticketing";
+import { isPublic } from "@/lib/public";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** GET /api/tickets — which ticketing system is configured, if any. */
 export function GET() {
-  return NextResponse.json({ system: ticketingConfigured() });
+  return NextResponse.json({ system: isPublic() ? null : ticketingConfigured() });
 }
 
 /**
@@ -21,6 +22,8 @@ export function GET() {
  * the audit log records what was sent and where.
  */
 export async function POST(req: Request) {
+  // The operator's ticketing system is never reachable from the public demo.
+  if (isPublic()) return NextResponse.json({ error: "tickets are not available in the public demo" }, { status: 403 });
   const tenantId = await resolveTenantId(req);
   const parsed = z.object({ findingId: z.string().min(1).max(100) }).safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "findingId is required" }, { status: 422 });

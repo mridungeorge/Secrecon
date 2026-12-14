@@ -36,6 +36,21 @@ export class MemoryStore implements SecStore {
     this.remediations = new Map(Object.entries(d.remediations ?? {}));
     this.scopes = new Map(Object.entries(d.scopes ?? {}).map(([t, m]) => [t, new Map(Object.entries(m))]));
     this.triage = new Map(Object.entries(d.triage ?? {}).map(([t, m]) => [t, new Map(Object.entries(m))]));
+    this.touched = new Map(Object.entries(d.touched ?? {}));
+  }
+
+  /** Last write per tenant, for retention. */
+  private touched = new Map<string, string>();
+  private touch(tenantId: string): void { this.touched.set(tenantId, new Date().toISOString()); }
+
+  async purgeInactive(before: Date, which: (tenantId: string) => boolean): Promise<string[]> {
+    const tenants = new Set([...this.byTenant.keys(), ...this.past.keys(), ...this.scopes.keys(), ...this.triage.keys(), ...this.remediations.keys()]);
+    const gone = [...tenants].filter((t) => which(t) && !(new Date(this.touched.get(t) ?? 0) >= before));
+    for (const t of gone) {
+      for (const m of [this.byTenant, this.past, this.scopes, this.triage, this.remediations, this.touched] as Map<string, unknown>[]) m.delete(t);
+    }
+    if (gone.length) this.save();
+    return gone;
   }
 
   /** True when this store survives a restart. */
@@ -50,6 +65,7 @@ export class MemoryStore implements SecStore {
       remediations: Object.fromEntries(this.remediations),
       scopes: nested(this.scopes),
       triage: nested(this.triage),
+      touched: Object.fromEntries(this.touched),
     };
     mkdirSync(dirname(this.file), { recursive: true, mode: 0o700 });
     const tmp = `${this.file}.tmp`;
@@ -65,6 +81,7 @@ export class MemoryStore implements SecStore {
   async saveScope(tenantId: string, m: ScopeManifest): Promise<void> {
     if (!this.scopes.has(tenantId)) this.scopes.set(tenantId, new Map());
     this.scopes.get(tenantId)!.set(m.scopeId, m);
+    this.touch(tenantId);
     this.save();
   }
 
@@ -83,6 +100,7 @@ export class MemoryStore implements SecStore {
   async setTriage(tenantId: string, rec: TriageRecord): Promise<void> {
     if (!this.triage.has(tenantId)) this.triage.set(tenantId, new Map());
     this.triage.get(tenantId)!.set(rec.findingId, { ...rec });
+    this.touch(tenantId);
     this.save();
   }
   async getTriage(tenantId: string): Promise<Record<string, TriageRecord>> {
@@ -102,6 +120,7 @@ export class MemoryStore implements SecStore {
     const list = this.past.get(tenantId) ?? [];
     list.push(snap);
     this.past.set(tenantId, list.slice(-200));
+    this.touch(tenantId);
     this.save();
   }
   async previousFindings(tenantId: string, scopeId: string): Promise<{ findings: Finding[]; startedAt: string } | null> {
@@ -114,6 +133,7 @@ export class MemoryStore implements SecStore {
   async markApplied(tenantId: string, actionId: string, state: string, detail: string): Promise<void> {
     const a = this.byTenant.get(tenantId)?.actions.find((x) => x.id === actionId);
     if (a) Object.assign(a, { applied: state, appliedDetail: detail });
+    this.touch(tenantId);
     this.save();
   }
   async saveRemediation(tenantId: string, rec: RemediationRecord): Promise<void> {
@@ -122,6 +142,7 @@ export class MemoryStore implements SecStore {
     if (i >= 0) list[i] = { ...rec };
     else list.push({ ...rec });
     this.remediations.set(tenantId, list);
+    this.touch(tenantId);
     this.save();
   }
   async listRemediations(tenantId: string): Promise<RemediationRecord[]> {
@@ -146,6 +167,7 @@ export class MemoryStore implements SecStore {
     const action = snap.actions.find((a) => a.id === actionId);
     if (!action) return null;
     action.state = state;
+    this.touch(tenantId);
     this.save();
     new AuditLog(`./audit/${tenantId}.${snap.scopeId}.jsonl`, snap.scopeId, snap.scopeHash).write(
       "approval_decided",
@@ -162,4 +184,5 @@ interface Saved {
   remediations: Record<string, RemediationRecord[]>;
   scopes: Record<string, Record<string, ScopeManifest>>;
   triage: Record<string, Record<string, TriageRecord>>;
+  touched?: Record<string, string>;
 }

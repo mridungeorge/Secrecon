@@ -38,12 +38,19 @@ function local(env: Env): Routed {
   };
 }
 
-export function resolveInference(mode: InferenceMode | undefined, tenantId: string, env: Env = process.env): Routed {
+/**
+ * `labOnly`: every asset in the scope is a bundled lab fixture, so its findings describe nobody's real
+ * systems. With SECRECON_NIM_LAB=1 such a scope may use NVIDIA for any tenant (the public demo's
+ * self-test); a scope with any real asset still needs its tenant listed in SECRECON_NIM_TENANTS.
+ */
+export function resolveInference(mode: InferenceMode | undefined, tenantId: string, env: Env = process.env, labOnly = false): Routed {
   if (mode === "none") return { cfg: null, reason: "inference disabled by scope policy: deterministic analysis" };
   if (mode === "nvidia") {
-    const optedIn = (env.SECRECON_NIM_TENANTS ?? "").split(",").map((t) => t.trim()).filter(Boolean).includes(tenantId);
+    const optedIn = (env.SECRECON_NIM_TENANTS ?? "").split(",").map((t) => t.trim()).filter(Boolean).includes(tenantId)
+      || (labOnly && env.SECRECON_NIM_LAB === "1");
     const nim = optedIn ? llmConfig(env) : null;
-    if (nim) return { cfg: nim, reason: `NVIDIA inference (tenant opted in; ${nim.model})` };
+    const listed = (env.SECRECON_NIM_TENANTS ?? "").split(",").map((t) => t.trim()).includes(tenantId);
+    if (nim) return { cfg: nim, reason: `NVIDIA inference (${listed ? "tenant opted in" : "lab-only scope"}; ${nim.model})` };
     const fallback = local(env);
     const why = optedIn ? "NVIDIA_API_KEY unset" : `tenant "${tenantId}" not opted in to NVIDIA (SECRECON_NIM_TENANTS)`;
     return { cfg: fallback.cfg, reason: `${why}; ${fallback.reason}` };

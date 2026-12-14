@@ -113,4 +113,6 @@ export interface SecStore {
   getTriage(tenantId: string): Promise<Record<string, TriageRecord>>;
   /** Earliest time each finding of a scope was seen, for SLA age. Optional: when absent the caller uses the engagement start. */
   firstSeenOf?(tenantId: string, scopeId: string): Promise<Record<string, string>>;
+  /** Delete every tenant matching `which` with no activity since `before`; returns the ids removed. */
+  purgeInactive?(before: Date, which: (tenantId: string) => boolean): Promise<string[]>;
 }

@@ -1,4 +1,8 @@
 import { isAuthEnabled } from "./auth/config";
+import { isPublic, visitorId, visitorTenant } from "./public";
+
+/** Public mode: the visitor has no workspace cookie (the proxy normally sets one). */
+export class NoVisitorError extends Error {}
 
 /**
  * Tenant resolution — the isolation unit (RLS enforces it in Postgres).
@@ -15,6 +19,9 @@ export const DEV_TENANT = "dev";
  *     case the caller falls back to the scope's own first approver.
  */
 export async function resolveActor(): Promise<string | null> {
+  // Public mode: nobody is named. Each scope's own first approver (the visitor's signatory, or "Visitor"
+  // on the self-test) stands in, so the operator's name is never written against a stranger's decision.
+  if (isPublic()) return null;
   if (!isAuthEnabled()) return process.env.SECRECON_APPROVER?.trim() || null;
   const { supabaseServer } = await import("./auth/server");
   const db = await supabaseServer();
@@ -31,6 +38,8 @@ export async function resolveActor(): Promise<string | null> {
  */
 export async function resolveRole(): Promise<import("./auth/rbac").Role> {
   const { roleOf } = await import("./auth/rbac");
+  // Public visitors may scan, triage and record decisions, never apply a change.
+  if (isPublic()) return "approver";
   if (!isAuthEnabled()) return "admin";
   const { supabaseServer } = await import("./auth/server");
   const db = await supabaseServer();
@@ -40,7 +49,12 @@ export async function resolveRole(): Promise<import("./auth/rbac").Role> {
   return roleOf(data?.role as string | undefined);
 }
 
-export async function resolveTenantId(_req?: Request): Promise<string> {
+export async function resolveTenantId(req?: Request): Promise<string> {
+  if (isPublic()) {
+    const id = visitorId(req?.headers.get("cookie"));
+    if (!id) throw new NoVisitorError("no visitor workspace: reload the page");
+    return visitorTenant(id);
+  }
   if (!isAuthEnabled()) return process.env.SECRECON_TENANT || DEV_TENANT;
   const { supabaseServer } = await import("./auth/server");
   const db = await supabaseServer();

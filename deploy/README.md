@@ -2,11 +2,46 @@
 
 ## Choose a mode
 
+- **Public demo (for the LinkedIn link): anyone can use it, no account.** Each
+  browser gets its own private workspace; visitors never see each other's
+  results or your estate; fixes are never applied and tickets never sent; runs
+  are rate-limited; visitor data is deleted after 7 days without use. A visitor
+  can scan a real domain only after proving ownership with a DNS record.
+  Follow "Public demo setup" below.
 - **Private (recommended for now): just you, no Supabase.** Caddy asks for a
   password; the app listens on loopback only; data is saved to a file on the VM.
   Follow "Private single-user setup" below.
 - **Community: other people sign in with their own accounts.** Needs a Supabase
   project, migrations and `npm run verify:rls`. See "Supabase" at the end.
+
+## Public demo setup
+
+`/etc/secrecon/secrecon.env` (root-owned, mode 600):
+
+```bash
+NODE_ENV=production
+PORT=3002
+SECRECON_PUBLIC=1
+SECRECON_STORE_FILE=/home/george_mridunus1/secrecon/data/store/store.json
+SECRECON_VERIFY_SECRET=            # 32+ random characters: openssl rand -base64 48
+# Limits (these are the defaults):
+# SECRECON_PUBLIC_RUNS_PER_IP=3          runs per address per hour
+# SECRECON_PUBLIC_RUNS_PER_DAY=100       runs per day, all visitors together
+# SECRECON_PUBLIC_CONCURRENT_RUNS=3      runs at the same time
+# SECRECON_PUBLIC_DOMAIN_CHECKS_PER_IP=20
+# SECRECON_PUBLIC_RETENTION_DAYS=7
+# AI on the bundled self-test only. A visitor's own domain is analysed
+# without sending anything to NVIDIA.
+# NVIDIA_API_KEY=
+# NVIDIA_MODEL=nvidia/nemotron-3-ultra-550b-a55b
+# NVIDIA_FALLBACK_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b
+# SECRECON_NIM_LAB=1
+```
+
+Do not set `SECRECON_SCOPE_FILE` or put your estate scope on this box: run your
+own estate locally. Use the Caddy block without `basic_auth` (the comment in
+`deploy/Caddyfile.snippet` shows which lines to drop). Each run costs about ten
+NVIDIA calls; the limits above cap that at 100 runs a day.
 
 ## Private single-user setup
 
