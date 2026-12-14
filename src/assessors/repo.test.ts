@@ -129,3 +129,18 @@ test("a high-entropy token outside any named match is still reported", () => {
   const hits = scanText(`-----BEGIN RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY-----\ntoken = Zx9Lm2Pw8Rt5Yv1Nb7Hc4Jd6Fg0Sa3Qe\n`);
   assert.deepEqual(hits.map((h) => h.rule), ["private key", "high-entropy string"]);
 });
+
+test("a folder inside another repository does not get that repository's history scanned", async () => {
+  const outer = makeOrigin(); // its history holds a deleted AWS key
+  const inner = join(outer, "fixture");
+  execFileSync("mkdir", [inner]);
+  writeFileSync(join(inner, "README.md"), "nothing secret here\n");
+  try {
+    const notes: string[] = [];
+    const out = await assessCheckout("acme/fixture", inner, { ...defaultCtx({ fetchImpl: osvStub }), note: (n: string) => notes.push(n) });
+    assert.equal(out.find((f) => f.checkId === "repo.secrets_in_history"), undefined);
+    assert.ok(notes.some((n) => /history was not scanned/.test(n)));
+  } finally {
+    rmSync(outer, { recursive: true, force: true });
+  }
+});

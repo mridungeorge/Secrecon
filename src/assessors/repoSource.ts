@@ -134,6 +134,19 @@ export interface AddedLine {
 }
 
 /**
+ * True only when `dir` is the top of its own git repository. A folder that merely sits inside some other
+ * repository (a fixture inside this project, say) must not have that other repository's history scanned.
+ */
+export async function isRepoRoot(dir: string): Promise<boolean> {
+  try {
+    const { stdout } = await promisify(execFile)("git", [...HARDEN, "-C", dir, "rev-parse", "--show-toplevel"], { env: gitEnv(), timeout: 10_000 });
+    return realpathSync(stdout.trim()) === realpathSync(dir);
+  } catch {
+    return false; // not a repository at all
+  }
+}
+
+/**
  * Stream every line ADDED anywhere in history (all refs) to `onLine`.
  * Returns false if it stopped early (timeout / line cap), true if complete.
  */

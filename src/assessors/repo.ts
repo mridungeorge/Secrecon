@@ -6,7 +6,7 @@ import type { Finding, Severity } from "../types";
 import type { Asset } from "../authorization/scope.schema";
 import type { LoadedScope } from "../authorization/loadScope";
 import { defaultCtx, type AssessCtx } from "./context";
-import { cloneGithubRepo, walkHistory } from "./repoSource";
+import { cloneGithubRepo, isRepoRoot, walkHistory } from "./repoSource";
 import { depsFromNpmLock, depsFromRequirements, queryOsv, type Dep, type VulnHit } from "./osv";
 
 const hash = (s: string) => createHash("sha1").update(s).digest("base64url").slice(0, 12);
@@ -209,7 +209,9 @@ export async function assessCheckout(assetRef: string, root: string, ctx: Assess
   const tree = scanTree(root, files);
   if (tree.evidence.length) findings.push(secretsFinding(assetRef, tree.evidence));
 
-  const history = await scanHistory(root, tree.keys);
+  const ownRepo = await isRepoRoot(root);
+  if (!ownRepo) ctx.note(`${assetRef}: not the top of its own git repository; history was not scanned`);
+  const history = ownRepo ? await scanHistory(root, tree.keys) : { evidence: [], complete: true };
   if (!history.complete) ctx.note(`${assetRef}: history scan stopped early (time/size cap); results are partial`);
   if (history.evidence.length) {
     findings.push({
