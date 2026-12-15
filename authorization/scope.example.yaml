@@ -16,8 +16,8 @@ attestation:
     I own, or am authorised to assess, every asset in this manifest. This
     assessment is defensive and inward-facing only. The target below is the
     bundled local test agent that ships with SecRecon.
-  signedAt: "2026-12-11T00:00:00Z"
-  expiresAt: "2027-03-11T00:00:00Z"
+  signedAt: "2026-12-15T00:00:00Z"
+  expiresAt: "2027-12-15T00:00:00Z"
 
 policy:
   allowValidation: true # the bundled target is labOnly, so active probes may run

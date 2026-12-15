@@ -289,7 +289,7 @@ export default function LoginLayout({ children }: { children: React.ReactNode })
 | F | Bing Webmaster Tools: import from Search Console and submit the sitemap. Bing's index feeds ChatGPT search and Copilot. | S | Medium |
 | G | Run PageSpeed Insights on the live URL (mobile) and send me the LCP, INP and CLS figures. | S | Medium |
 | H | Make the name and one-line description identical on the LinkedIn post, your LinkedIn profile's featured section and, if you publish it, the GitHub repository. | S | Medium for AI engines |
-| I | Before posting, re-date `authorization/scope.example.yaml` (the self-test authorisation expires 2027-03-11). | S | High later: the demo disappears after that date |
+| I | Done 2026-12-15: `authorization/scope.example.yaml` re-dated; the self-test authorisation now expires 2027-12-15. Re-date it again before then. | S | High later: the demo disappears after that date |
 
 ## Ongoing
 
