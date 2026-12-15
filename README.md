@@ -1,3 +1,15 @@
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="SecRecon: defence-only security assessment for assets you own" width="100%">
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-c9a54f?style=flat-square&labelColor=0e192b"></a>
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-9ba7b8?style=flat-square&labelColor=0e192b&logo=typescript&logoColor=efe9da">
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-9ba7b8?style=flat-square&labelColor=0e192b&logo=nextdotjs&logoColor=efe9da">
+  <img alt="Node 20.9 or later" src="https://img.shields.io/badge/node-%E2%89%A520.9-9ba7b8?style=flat-square&labelColor=0e192b&logo=nodedotjs&logoColor=efe9da">
+  <img alt="Defence only" src="https://img.shields.io/badge/scope-defence%20only-6fd6a2?style=flat-square&labelColor=0e192b">
+</p>
+
 # SecRecon
 
 A defence-only security platform for assets you own. It assesses them read-only,
@@ -7,14 +19,42 @@ It never attacks a third party and never produces a weaponised exploit.
 
 It is one TypeScript core with two faces: a web console (Next.js) and a CLI.
 
-![Dashboard](docs/screenshots/dashboard.png)
+<p align="center">
+  <img src="docs/demo/tour.gif" alt="A tour of the console: the dashboard counts up a recorded self-test run, then the analyst brief, findings, approvals and the Essential Eight view" width="100%">
+</p>
 
-The screenshots and the 47-second walkthrough (`docs/demo/walkthrough.mp4`) show a
-real run against the bundled lab target, not a real estate. More:
-[attack chains](docs/screenshots/attack-chains.png),
-[findings](docs/screenshots/findings.png),
-[approvals](docs/screenshots/approvals.png),
-[compliance](docs/screenshots/compliance.png).
+The tour and screenshots show a real recorded run against the bundled lab target,
+not a real estate. The full 47-second walkthrough is in `docs/demo/walkthrough.mp4`.
+
+| | |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Attack chains](docs/screenshots/attack-chains.png) |
+| **Dashboard**: posture, exposure by surface, what needs your decision | **Attack chains**: how findings could combine, each step linked to its evidence |
+| ![Findings](docs/screenshots/findings.png) | ![Approvals](docs/screenshots/approvals.png) |
+| **Findings**: evidence, framework mappings and a proposed fix | **Approvals**: nothing changes until a named person approves |
+
+More: [Essential Eight compliance view](docs/screenshots/compliance.png).
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["Scope manifest<br/>owner attestation + expiry"] --> B{"DNS ownership<br/>check"}
+  B -- "not verified" --> X["Refused"]
+  B -- "verified or lab" --> C["Assess, read-only<br/>web, DNS, identity,<br/>repos, cloud, AI apps"]
+  C --> D["Map to ATT&CK, ATLAS,<br/>OWASP, D3FEND, ISM"]
+  D --> E["AI analysis<br/>advisory, local-first,<br/>claims checked against evidence"]
+  E --> F["Proposed actions<br/>by deterministic tier"]
+  F --> G{"Human<br/>approval"}
+  G -- "approved" --> H["Change applied<br/>real assets also need<br/>the server kill switch"]
+  G -- "declined" --> I["Recorded"]
+  C & F & G -.-> L[("Append-only<br/>audit log")]
+
+  classDef gate fill:#0e192b,stroke:#c9a54f,color:#efe9da;
+  classDef step fill:#121f33,stroke:#25354d,color:#d8d2c2;
+  classDef stop fill:#0e192b,stroke:#ff9a8a,color:#ff9a8a;
+  class B,G gate; class A,C,D,E,F,H,I,L step; class X stop;
+```
 
 ## Status: what is proven and what is not
 
@@ -509,3 +549,16 @@ coverage and limits. Real exploit/framework execution is not included.
 imports real external reports offline with lab scope checks and provenance.
 See [Shannon integration](docs/shannon-integration.md) for Docker-origin mapping,
 limits and validation. It does not launch Shannon or persist findings to the dashboard.
+
+## Contributing
+
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md)
+first: the safety gates above are part of the design, and changes that weaken
+them will not be merged. Report vulnerabilities privately as described in
+[SECURITY.md](SECURITY.md).
+
+## Licence
+
+[MIT](LICENSE). The licence covers the code; it does not authorise you to assess
+any system. Use SecRecon only on assets you own or have written permission to
+assess ([ACCEPTABLE_USE.md](ACCEPTABLE_USE.md)).

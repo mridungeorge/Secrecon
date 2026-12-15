@@ -2,7 +2,8 @@
 
 ## Reporting a vulnerability in SecRecon
 
-Please report privately to the maintainer rather than opening a public issue.
+Please report privately through GitHub: open the repository's **Security** tab
+and choose **Report a vulnerability**. Do not open a public issue.
 Include what you found, how to reproduce it and the version (`package.json`).
 Do not include real secrets or third-party data in a report.
 

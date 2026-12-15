@@ -2,7 +2,7 @@
   "name": "secrecon",
   "version": "2.7.0",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "description": "Defence-only community AI security platform \u2014 blue team / SOC + adversary emulation for validation. Next.js app + CLI over one TypeScript core. Maps to ATT&CK/ATLAS/OWASP-LLM, proposes D3FEND hardening with human approval.",
   "scripts": {
     "dev": "next dev -p 3000",
