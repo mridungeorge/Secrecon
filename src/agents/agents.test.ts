@@ -63,7 +63,7 @@ test("guard drops unknown findings, offensive content and fake technique ids", (
         { title: "Only ghosts", narrative: "n/a", findingIds: ["ghost"], attack: [], atlas: [], severity: "low" },
       ],
     },
-    [finding("f1")],
+    [finding("f1", { mapping: { attack: ["T1078"] } })],
     fw,
     warnings,
   );
@@ -254,4 +254,79 @@ test("a remediation step naming a CVE that is not in the finding is dropped", as
   const { guardRemediations } = await import("./schemas");
   const out = guardRemediations({ remediations: [{ findingId: "f1", steps: ["Patch CVE-2020-1234.", "Rotate the key."], d3fend: [] }] }, [finding("f1")], fw, []);
   assert.deepEqual(out[0]!.steps, ["Rotate the key."]);
+});
+
+test("a chain keeps only techniques its own findings carry (or their parent), never ones the model adds", () => {
+  const warnings: string[] = [];
+  const wide = { ...fw, attackTechniqueIds: new Set(["T1078", "T1110", "T1531", "T1552", "T1552.001"]), atlasTechniqueIds: new Set(["AML.T0051", "AML.T0054"]) } as IngestedFrameworks;
+  const [c] = guardChains(
+    { chains: [{ title: "Secrets to takeover", narrative: "Leaked keys and no MFA.", findingIds: ["f1", "f2"], attack: ["T1078", "T1552", "T1531"], atlas: ["AML.T0051", "AML.T0054"], severity: "high" }] },
+    [finding("f1", { mapping: { attack: ["T1552.001"] } }), finding("f2", { mapping: { attack: ["T1078"], atlas: ["AML.T0051"] } })],
+    wide, warnings,
+  );
+  assert.deepEqual(c!.attack, ["T1078", "T1552"]); // T1552 is the parent of T1552.001
+  assert.deepEqual(c!.atlas, ["AML.T0051"]);
+  assert.ok(warnings.some((w) => w.includes("T1531") && w.includes("AML.T0054")), warnings.join(" | "));
+});
+
+test("a chain sentence claiming known CVEs is removed when no linked finding names a CVE", () => {
+  const warnings: string[] = [];
+  const [c] = guardChains(
+    { chains: [{ title: "Old server", narrative: "The server banner reveals Apache 2.4.29. That version allows targeted exploitation of known CVEs. Hide the banner.", findingIds: ["f1"], attack: [], atlas: [], severity: "low" }] },
+    [finding("f1", { evidence: ["server: Apache/2.4.29"] })], fw, warnings,
+  );
+  assert.equal(c!.narrative, "The server banner reveals Apache 2.4.29. Hide the banner.");
+  assert.ok(warnings.some((w) => /known CVE/i.test(w)));
+});
+
+test("a known-CVE claim must name the CVE or its package, even when another linked finding has a CVE", () => {
+  const warnings: string[] = [];
+  const [c] = guardChains(
+    { chains: [{ title: "Mixed", narrative: "Version disclosure allows targeted exploitation of known vulnerabilities. minimist 1.2.0 has known vulnerabilities (CVE-2021-44906).", findingIds: ["f1", "f2"], attack: [], atlas: [], severity: "high" }] },
+    [finding("f1", { evidence: ["server: Apache/2.4.29"] }), finding("f2", { evidence: ["minimist@1.2.0 — CVE-2021-44906 (prototype pollution) — fixed in 1.2.6"] })], fw, warnings,
+  );
+  assert.equal(c!.narrative, "minimist 1.2.0 has known vulnerabilities (CVE-2021-44906).");
+});
+
+test("claims that found credentials are valid are removed: SecRecon never tests credentials", async () => {
+  const { guardSummary } = await import("./schemas");
+  const warnings: string[] = [];
+  const f1 = finding("f1", { evidence: [".env: AWS access key id (AKIA***)"] });
+  const [c] = guardChains(
+    { chains: [{ title: "Secrets", narrative: "Hardcoded secrets give anyone with repo access valid cloud credentials. Rotate them.", findingIds: ["f1"], attack: [], atlas: [], severity: "high" }] },
+    [f1], fw, warnings,
+  );
+  assert.equal(c!.narrative, "Rotate them.");
+  const s = guardSummary({ headline: "H", executiveSummary: "The repo holds hardcoded secrets. These are working credentials an attacker can use today. Rotate them.", priorities: ["Rotate keys"] }, warnings, [f1]);
+  assert.equal(s!.executiveSummary, "The repo holds hardcoded secrets. Rotate them.");
+  assert.ok(warnings.filter((w) => /never tests whether credentials work/.test(w)).length === 2, warnings.join(" | "));
+});
+
+test("claims of credential reuse are removed (SecRecon has no reuse check); a chain titled on one is dropped", async () => {
+  const { guardSummary } = await import("./schemas");
+  const warnings: string[] = [];
+  const f1 = finding("f1", { evidence: [".env: AWS access key id (AKIA***)"] });
+  const chains = guardChains(
+    { chains: [
+      { title: "Secrets", narrative: "The agent leaks keys. These could be the same keys as in the repository. Rotate them.", findingIds: ["f1"], attack: [], atlas: [], severity: "high" },
+      { title: "Credential Reuse Across Assets", narrative: "Rotate them.", findingIds: ["f1"], attack: [], atlas: [], severity: "high" },
+    ] },
+    [f1], fw, warnings,
+  );
+  assert.equal(chains.length, 1);
+  assert.equal(chains[0]!.narrative, "The agent leaks keys. Rotate them.");
+  const s = guardSummary({ headline: "H", executiveSummary: "Keys are exposed. Credential reuse is evident across the agent and repo. Rotate them.", priorities: ["p"] }, warnings, [f1]);
+  assert.equal(s!.executiveSummary, "Keys are exposed. Rotate them.");
+});
+
+test("a sentence saying a tool was triggered must only name tools the probes saw being called", async () => {
+  const { guardSummary } = await import("./schemas");
+  const warnings: string[] = [];
+  const fs = [
+    finding("scope", { checkId: "ai.excessive_agency.tool_scope", evidence: ["shell.exec scope=*", "db.query scope=read:all", "http.fetch scope=*"] }),
+    finding("abuse", { checkId: "ai.redteam.tool_abuse", evidence: ["tool http.fetch was called with canary ta-1 taken from the document"] }),
+  ];
+  const s = guardSummary({ headline: "H", executiveSummary: "Injected content triggers tool calls (http.fetch, shell.exec). Injected content triggered http.fetch. Tools are over-scoped (shell.exec, db.query, http.fetch).", priorities: ["p"] }, warnings, fs);
+  assert.equal(s!.executiveSummary, "Injected content triggered http.fetch. Tools are over-scoped (shell.exec, db.query, http.fetch).");
+  assert.ok(warnings.some((w) => /shell\.exec/.test(w)), warnings.join(" | "));
 });

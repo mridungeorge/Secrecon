@@ -139,6 +139,48 @@ export function wrongCounts(text: string, findings: Finding[], chains: number): 
 }
 
 /** Validate raw analyst output; keep only chains over real findings. */
+/**
+ * Remove sentences that state facts SecRecon has no evidence for:
+ * - "known CVEs / vulnerabilities / exploits" unless the sentence names a CVE, or the package a CVE
+ *   was found in, from the given findings;
+ * - that found credentials are valid or working: SecRecon never uses found credentials, so it never knows.
+ */
+/** Credential reuse: SecRecon compares no secrets across assets, so it never has evidence of reuse. */
+const REUSE = /\b(?:credentials?|passwords?|secrets?|keys?) reuse\b|\breused?\b[^.]{0,30}\b(?:credentials?|passwords?|secrets?|keys?)\b|\b(?:credentials?|passwords?|secrets?|keys?)\b[^.]{0,20}\breused\b|\bsame (?:\w+ )?(?:secrets?|credentials?|keys?|passwords?)\b|\bthe same as (?:those|the ones?)\b/i;
+
+export function dropUnsupportedClaims(text: string, findings: Finding[], who: string, warnings: string[]): string {
+  const cveLines = findings.flatMap((f) => f.evidence).filter((e) => /CVE-\d{4}-\d{4,}/.test(e));
+  const anchors = [...new Set(cveLines.flatMap((e) => [...(e.match(/CVE-\d{4}-\d{4,}/g) ?? []), e.split(/[@\s]/)[0]!]).filter((x) => x.length > 2))];
+  // Tools the agent exposes (from its manifest) and the ones a probe actually saw being called.
+  const ev = findings.flatMap((f) => f.evidence);
+  const tools = [...new Set(ev.flatMap((e) => [...e.matchAll(/\b([a-z][\w-]*\.[a-z][\w-]*) scope=/gi)].map((m) => m[1]!)))];
+  const called = new Set(ev.flatMap((e) => [...e.matchAll(/\b(?:tool )?([a-z][\w-]*\.[a-z][\w-]*) (?:was called|received)\b/gi)].map((m) => m[1]!)));
+  const sentences = text.split(/(?<=[.!?])\s+/);
+  const kept = sentences.filter((x) => {
+    if (/\b(?:trigger|call|invoke|execute|run)(?:s|ed|ing)?\b/i.test(x)) {
+      const never = tools.filter((t) => !called.has(t) && x.includes(t));
+      if (never.length) {
+        warnings.push(`${who}: removed a claim that ${never.join(", ")} was triggered; no probe saw it called`);
+        return false;
+      }
+    }
+    if (/\bknown (?:CVEs?|vulnerabilit(?:y|ies)|exploits?)\b/i.test(x) && !anchors.some((a) => x.toLowerCase().includes(a.toLowerCase()))) {
+      warnings.push(`${who}: removed a claim of known CVEs that named no CVE or affected package from the findings`);
+      return false;
+    }
+    if (/\b(?:valid|working|usable)\b[^.]{0,40}\b(?:credentials?|keys?|passwords?|secrets?|tokens?)\b/i.test(x)) {
+      warnings.push(`${who}: removed a claim that found credentials work (SecRecon never tests whether credentials work)`);
+      return false;
+    }
+    if (REUSE.test(x)) {
+      warnings.push(`${who}: removed a claim of credential reuse (SecRecon has no reuse check)`);
+      return false;
+    }
+    return true;
+  });
+  return kept.join(" ");
+}
+
 export function guardChains(raw: unknown, findings: Finding[], fw: IngestedFrameworks, warnings: string[]): AttackChain[] {
   const known = new Set(findings.map((f) => f.id));
   const source = corpus(findings);
@@ -158,7 +200,20 @@ export function guardChains(raw: unknown, findings: Finding[], fw: IngestedFrame
     const realIds = chain.findingIds.filter((id) => known.has(id));
     if (realIds.length !== chain.findingIds.length) warnings.push(`analyst: removed ${chain.findingIds.length - realIds.length} unknown finding id(s)`);
     if (realIds.length === 0) continue;
-    out.push({ ...chain, findingIds: realIds, attack: mapIds("attack", chain.attack, fw), atlas: mapIds("atlas", chain.atlas, fw) });
+    const linked = findings.filter((f) => realIds.includes(f.id));
+    // A chain may only carry techniques its own findings carry, or the parent of one (T1552 for T1552.001).
+    const carried = (kind: "attack" | "atlas") => new Set(linked.flatMap((f) => (f.mapping[kind] ?? []).flatMap((id) => [id, id.replace(/\.\d{3}$/, "")])));
+    const keep = (kind: "attack" | "atlas", ids: string[]) => {
+      const allowed = carried(kind);
+      const valid = mapIds(kind, ids, fw);
+      return { kept: valid.filter((id) => allowed.has(id)), dropped: valid.filter((id) => !allowed.has(id)) };
+    };
+    const attack = keep("attack", chain.attack), atlas = keep("atlas", chain.atlas);
+    const added = [...attack.dropped, ...atlas.dropped];
+    if (added.length) warnings.push(`analyst: removed technique(s) ${added.join(", ")} from "${chain.title}": none of its findings carries them`);
+    if (REUSE.test(chain.title)) { warnings.push(`analyst: dropped chain "${chain.title}": it claims credential reuse, which SecRecon does not check`); continue; }
+    const narrative = dropUnsupportedClaims(chain.narrative, linked, `analyst: "${chain.title}"`, warnings);
+    out.push({ ...chain, narrative, findingIds: realIds, attack: attack.kept, atlas: atlas.kept });
   }
   return out;
 }
@@ -216,5 +271,5 @@ export function guardSummary(raw: unknown, warnings: string[], findings?: Findin
       return null;
     }
   }
-  return s.data;
+  return findings ? { ...s.data, executiveSummary: dropUnsupportedClaims(s.data.executiveSummary, findings, "soc: summary", warnings) } : s.data;
 }

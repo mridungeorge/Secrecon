@@ -91,9 +91,18 @@ treated as untrusted:
   prose must appear in the recorded evidence (or the framework catalogue), and
   stated counts must match the real counts. Text that fails is dropped and the
   console says so.
+- An attack chain keeps only the ATT&CK and ATLAS techniques its own findings
+  carry (or their parent technique).
+- Sentences are removed when they claim something SecRecon has no evidence for:
+  "known CVEs" without naming the CVE or the affected package, that found
+  credentials are valid or working (SecRecon never uses them), that credentials
+  are reused across assets (SecRecon does not compare them), or that a tool was
+  triggered when no probe saw it called.
 - Offensive content is dropped.
-- The reasoning itself (why findings chain together, which fix is best) is not
-  machine-checked. It is advice; confirm it against the evidence.
+- The reasoning itself (why findings could chain together, which fix is best,
+  descriptive wording such as how severe something sounds) is not
+  machine-checked. The console labels attack chains as AI-written possibilities,
+  not observations; confirm them against the evidence.
 
 ## Configuration
 

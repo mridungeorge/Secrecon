@@ -134,8 +134,8 @@ export function buildE8Report(
     if (failedLevels.length === 0) {
       return {
         strategy: id, name, assessed: true, ceiling: null, controls, evidence,
-        indication: "No gaps found in the controls examined (partial assessment; this does not establish a maturity level)",
-        gap: `Only ${controls.length} ISM control(s) are examined for this strategy; the rest need evidence SecRecon does not collect.`,
+        indication: "No gap found by the checks that ran (partial assessment; this does not establish a maturity level)",
+        gap: `SecRecon has checks for ${controls.length} ISM control(s) in this strategy, and each runs only when its data is available; the rest need evidence SecRecon does not collect.`,
       };
     }
     const ceiling = (Math.min(...failedLevels) - 1) as 0 | 1 | 2;
@@ -173,14 +173,14 @@ export function renderE8Markdown(r: E8Report): string {
     "",
     `> ${r.disclaimer}`,
     "",
-    "| Strategy | Assessed | Indication | ISM controls examined |",
+    "| Strategy | Assessed | Indication | ISM controls SecRecon has checks for (✗ = gap found) |",
     "|---|---|---|---|",
     ...r.rows.map((row) => `| ${row.name} | ${row.assessed ? "Yes (partial)" : "No"} | ${row.indication} | ${row.controls.map((c) => `${c.id}${c.failed ? " ✗" : ""}`).join(", ") || "none"} |`),
     "",
   ];
   for (const row of r.rows.filter((x) => x.assessed)) {
     lines.push(`## ${row.name}`, "", row.indication + ".", "");
-    for (const c of row.controls) lines.push(`- **${c.id}** (required from ML${c.level}) ${c.failed ? "**gap found**" : "no gap found"}: ${c.statement}`);
+    for (const c of row.controls) lines.push(`- **${c.id}** (required from ML${c.level}) ${c.failed ? "**gap found**" : "not shown to fail (SecRecon may not have had the data to check it)"}: ${c.statement}`);
     if (row.evidence.length) lines.push("", "Evidence (findings):", ...row.evidence.map((e) => `- [${e.severity}] ${e.title}`));
     lines.push("", `Limits: ${row.gap}`, "");
   }

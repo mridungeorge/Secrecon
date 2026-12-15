@@ -7,17 +7,27 @@
  * the source of truth for ID validation. If an ID in a Finding is not
  * present in the ingested data for the pinned version, it is dropped.
  *
- * Versions current as of 2026-12-11. Bump deliberately, re-ingest, diff.
+ * Versions are read from the catalogue files written by scripts/ingest-frameworks.mjs,
+ * each labelled with the release it was downloaded from, so the version shown is
+ * always the version the ids are validated against. Re-run the ingest to bump.
  */
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+function catalogueVersion(file: string): string {
+  try {
+    return String(JSON.parse(readFileSync(join(process.cwd(), "data", "frameworks", file), "utf8")).version ?? "unknown");
+  } catch {
+    return "unknown";
+  }
+}
+
 export const FRAMEWORK_VERSIONS = {
-  attackEnterprise: "v20.1", // released 2026-10-13 (v20.0), 20.1 current
-  atlas: "v2026.09", // released 2026-09-15
-  owaspLlm: "2025", // 2026 edition emerging; pin 2025 until stable
-  d3fend: "1.x", // single matrix, 7 tactics
+  attackEnterprise: catalogueVersion("attack.json"),
+  atlas: catalogueVersion("atlas.json"),
+  owaspLlm: catalogueVersion("owasp-llm.json"),
+  d3fend: catalogueVersion("d3fend.json"),
 } as const;
 
 /**
@@ -51,7 +61,7 @@ export const ATTACK_TACTICS = [
   { id: "TA0112", name: "Defense Impairment" }, // new in v19
 ] as const;
 
-/** ATLAS v2026.09 tactics (16). Two are AI-only (no ATT&CK counterpart). */
+/** ATLAS tactics (16). Two are AI-only (no ATT&CK counterpart). */
 export const ATLAS_TACTICS = [
   { id: "AML.TA0000", name: "AI Model Access", aiOnly: true },
   { id: "AML.TA0001", name: "AI Attack Adaptation", aiOnly: true },

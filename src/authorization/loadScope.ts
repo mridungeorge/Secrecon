@@ -61,6 +61,16 @@ function matches(target: string, asset: Asset): boolean {
   }
 }
 
+/** JSON with object keys sorted at every depth, so equal manifests hash equally. */
+function canonicalJson(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonicalJson).join(",")}]`;
+  if (v && typeof v === "object") {
+    return `{${Object.keys(v).sort().filter((k) => (v as Record<string, unknown>)[k] !== undefined)
+      .map((k) => `${JSON.stringify(k)}:${canonicalJson((v as Record<string, unknown>)[k])}`).join(",")}}`;
+  }
+  return JSON.stringify(v);
+}
+
 /** Load a manifest from a YAML file. */
 export function loadScope(path: string): LoadedScope {
   return parseScope(parseYaml(readFileSync(path, "utf8")));
@@ -91,8 +101,10 @@ export function parseScope(parsed: unknown): LoadedScope {
     throw new ScopeError("Attestation signedAt is in the future — refusing.");
   }
 
-  // Canonical hash over sorted JSON — stamped into every audit entry.
-  const canonical = JSON.stringify(manifest, Object.keys(manifest).sort());
+  // Canonical hash over the whole manifest with keys sorted at every depth, stamped
+  // into every audit entry. (JSON.stringify with a key list would keep only those
+  // names at every level, leaving assets, attestation and policy out of the hash.)
+  const canonical = canonicalJson(manifest);
   const hash = createHash("sha256").update(canonical).digest("hex").slice(0, 16);
 
   const assertInScope = (target: string): Asset => {

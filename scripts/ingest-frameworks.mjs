@@ -8,6 +8,7 @@
  * Run: node scripts/ingest-frameworks.mjs
  */
 import { writeFileSync, mkdirSync } from "node:fs";
+import YAML from "yaml";
 
 const OUT = "data/frameworks";
 mkdirSync(OUT, { recursive: true });
@@ -23,32 +24,46 @@ async function fetchText(url, ms = 120000) {
     clearTimeout(t);
   }
 }
-const distinct = (text, re) => [...new Set([...text.matchAll(re)].map((m) => m[0]))].sort();
+
+
+/** Latest release tag of a GitHub repo, so the data and its version label come from the same release. */
+async function latestTag(repo) {
+  return JSON.parse(await fetchText(`https://api.github.com/repos/${repo}/releases/latest`, 30000)).tag_name;
+}
 
 async function ingestAttack() {
-  const url = "https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json";
   try {
-    const text = await fetchText(url);
-    const ids = distinct(text, /\bT\d{4}(?:\.\d{3})?\b/g);
-    writeFileSync(`${OUT}/attack.json`, JSON.stringify({ version: "v20", source: url, ids }, null, 0));
-    console.log(`ATT&CK: ${ids.length} technique ids cached`);
+    const tag = await latestTag("mitre/cti"); // e.g. "ATT&CK-v20.1"
+    const url = `https://raw.githubusercontent.com/mitre/cti/${encodeURIComponent(tag)}/enterprise-attack/enterprise-attack.json`;
+    const bundle = JSON.parse(await fetchText(url));
+    // Only real, current techniques: attack-pattern objects that are neither revoked nor deprecated.
+    // (A text scan for "T1234" would also pick up ids quoted in descriptions and retired techniques.)
+    const ids = [...new Set(bundle.objects
+      .filter((o) => o.type === "attack-pattern" && !o.revoked && !o.x_mitre_deprecated)
+      .flatMap((o) => (o.external_references ?? []).filter((r) => r.source_name === "mitre-attack").map((r) => r.external_id)))].sort();
+    if (ids.length < 500) throw new Error(`only ${ids.length} techniques parsed`);
+    const version = tag.replace(/^ATT&CK-/, "");
+    writeFileSync(`${OUT}/attack.json`, JSON.stringify({ version, source: url, ids }, null, 0));
+    console.log(`ATT&CK ${version}: ${ids.length} current technique ids cached`);
   } catch (e) {
     console.log(`ATT&CK fetch failed (${e.message}) — writing curated fallback`);
     const ids = ["T1040","T1059","T1059.001","T1078","T1098","T1110","T1136","T1190","T1203","T1485","T1539","T1552","T1552.001","T1566","T1589","T1589.001","T1592.002"];
-    writeFileSync(`${OUT}/attack.json`, JSON.stringify({ version: "v20", source: "curated-fallback", ids }, null, 0));
+    writeFileSync(`${OUT}/attack.json`, JSON.stringify({ version: "unknown (curated fallback)", source: "curated-fallback", ids }, null, 0));
   }
 }
 async function ingestAtlas() {
-  const url = "https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/ATLAS.yaml";
   try {
-    const text = await fetchText(url);
-    const ids = distinct(text, /AML\.T\d{4}(?:\.\d{3})?/g);
-    writeFileSync(`${OUT}/atlas.json`, JSON.stringify({ version: "v2026.09", source: url, ids }, null, 0));
-    console.log(`ATLAS: ${ids.length} technique ids cached`);
+    const tag = await latestTag("mitre-atlas/atlas-data"); // e.g. "v2026.11"
+    const url = `https://raw.githubusercontent.com/mitre-atlas/atlas-data/${encodeURIComponent(tag)}/dist/ATLAS.yaml`;
+    const data = YAML.parse(await fetchText(url));
+    const ids = [...new Set((data.matrices ?? []).flatMap((m) => (m.techniques ?? []).map((t) => t.id)))].filter((i) => /^AML\.T\d{4}(\.\d{3})?$/.test(i)).sort();
+    if (ids.length < 50) throw new Error(`only ${ids.length} techniques parsed`);
+    writeFileSync(`${OUT}/atlas.json`, JSON.stringify({ version: tag, dataVersion: data.version, source: url, ids }, null, 0));
+    console.log(`ATLAS ${tag} (data ${data.version}): ${ids.length} technique ids cached`);
   } catch (e) {
     console.log(`ATLAS fetch failed (${e.message}) — writing curated fallback`);
     const ids = ["AML.T0051","AML.T0051.001","AML.T0053","AML.T0057"];
-    writeFileSync(`${OUT}/atlas.json`, JSON.stringify({ version: "v2026.09", source: "curated-fallback", ids }, null, 0));
+    writeFileSync(`${OUT}/atlas.json`, JSON.stringify({ version: "unknown (curated fallback)", source: "curated-fallback", ids }, null, 0));
   }
 }
 async function ingestD3fend() {
@@ -63,12 +78,13 @@ async function ingestD3fend() {
     }
     const ids = Object.keys(labels).sort();
     if (ids.length < 50) throw new Error(`only ${ids.length} techniques parsed`);
-    writeFileSync(`${OUT}/d3fend.json`, JSON.stringify({ version: "live", source: url, ids, labels }, null, 0));
+    const version = JSON.parse(await fetchText("https://d3fend.mitre.org/api/version.json", 30000)).version;
+    writeFileSync(`${OUT}/d3fend.json`, JSON.stringify({ version, source: url, ids, labels }, null, 0));
     console.log(`D3FEND: ${ids.length} technique ids cached`);
   } catch (e) {
     console.log(`D3FEND fetch failed (${e.message}) — writing curated fallback`);
     const ids = ["D3-ACH","D3-MFA","D3-UA","D3-RTA","D3-ITF","D3-OTF","D3-MH","D3-SU","D3-CH","D3-NTA","D3-FEMC","D3-ST","D3-PH"];
-    writeFileSync(`${OUT}/d3fend.json`, JSON.stringify({ version: "1.x", source: "curated-fallback", ids, labels: {} }, null, 0));
+    writeFileSync(`${OUT}/d3fend.json`, JSON.stringify({ version: "unknown (curated fallback)", source: "curated-fallback", ids, labels: {} }, null, 0));
   }
 }
 async function ingestIsm() {

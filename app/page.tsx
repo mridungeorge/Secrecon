@@ -171,7 +171,7 @@ function AttackChains({ a, findings, onOpen }: { a: Analysis; findings: Finding[
   }
   return (
     <section aria-labelledby="chains-h">
-      <div className="sechead"><h2 id="chains-h">Attack chains</h2><span className="sub">How separate findings link into one route. Select a waypoint to open that finding.</span></div>
+      <div className="sechead"><h2 id="chains-h">Attack chains</h2><span className="sub">Routes an attacker could take by combining findings. Written by an AI model as possibilities, not observed. Select a waypoint to check the finding.</span></div>
       <div className="chains">
         {a.chains.map((c, i) => (
           <article key={i} className={"chain " + sevClass(c.severity)}>

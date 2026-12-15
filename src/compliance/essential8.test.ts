@@ -90,3 +90,13 @@ test("structured E8 evidence (source + date + reference) is rendered and labelle
   assert.match(row.gap, /collected 2026-11-30/);
   assert.match(row.gap, /ref TICKET-42/);
 });
+
+test("the report never says a control passed when it was only not seen to fail", () => {
+  // ISM-1508 maps to a check (privileged sprawl) that did not fire: SecRecon may not even have had its data.
+  const r = buildE8Report([f("identity.mfa.gaps")], m, { catalogue: cat, coverage: { ...none, mfa: "Microsoft Graph (read-only)", restrict_admin: "Microsoft Graph (read-only)" } });
+  const md = renderE8Markdown(r);
+  assert.doesNotMatch(md, /\*\*ISM-\d+\*\*[^\n]*no gap found/i);
+  assert.doesNotMatch(md, /controls examined/);
+  assert.match(md, /\*\*ISM-1508\*\*[^\n]*not shown to fail/);
+  assert.doesNotMatch(row(r, "restrict_admin").indication + row(r, "restrict_admin").gap, /controls examined|are examined/);
+});
