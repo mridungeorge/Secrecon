@@ -24,7 +24,13 @@ function Copy({ text }: { text: string }) {
  * "Scan a domain": prove ownership with a DNS TXT record, attest, then scan.
  * The server re-checks ownership before every scan; this view only drives it.
  */
-export default function DomainScan({ onScan, running }: { onScan: (scopeId: string) => void; running: boolean }) {
+export default function DomainScan({ onScan, running, initialDomain, onInitialUsed }: {
+  onScan: (scopeId: string) => void;
+  running: boolean;
+  /** A domain typed in the public intro: its verification record is requested on arrival. */
+  initialDomain?: string;
+  onInitialUsed?: () => void;
+}) {
   const [domain, setDomain] = useState("");
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [owner, setOwner] = useState("");
@@ -40,15 +46,22 @@ export default function DomainScan({ onScan, running }: { onScan: (scopeId: stri
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const getChallenge = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const requestChallenge = useCallback(async (d: string) => {
     setBusy(true); setMsg(null); setChallenge(null);
-    const { ok, data } = await post({ action: "challenge", domain });
+    const { ok, data } = await post({ action: "challenge", domain: d });
     setBusy(false);
     if (!ok) return setMsg({ kind: "err", text: String(data.error) });
     setChallenge(data as unknown as Challenge);
     setDomain(String(data.domain));
-  };
+  }, []);
+  const getChallenge = (e: React.FormEvent) => { e.preventDefault(); requestChallenge(domain); };
+
+  useEffect(() => {
+    if (!initialDomain) return;
+    setDomain(initialDomain);
+    requestChallenge(initialDomain);
+    onInitialUsed?.();
+  }, [initialDomain, requestChallenge, onInitialUsed]);
 
   const verify = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -220,6 +220,9 @@ function modelLabel(source: string): string {
 
 export default function Console() {
   const [view, setViewRaw] = useState<View>("dashboard");
+  const [introDomain, setIntroDomain] = useState("");
+  const [pendingDomain, setPendingDomain] = useState<string | undefined>(undefined);
+  const clearPendingDomain = useCallback(() => setPendingDomain(undefined), []);
   /** Changing section is a joined transition, and each section starts at its top. */
   const setView = useCallback((v: View) => withTransition(() => { setViewRaw(v); window.scrollTo(0, 0); }), []);
   const [snap, setSnap] = useState<Snapshot>({ findings: [], actions: [], detections: [], coverage: [], posture: null });
@@ -476,9 +479,13 @@ export default function Console() {
                   </ul>
                 ))}
               </div>
+              <form className="intro-form" onSubmit={(e) => { e.preventDefault(); const d = introDomain.trim(); if (d) { setPendingDomain(d); setView("domains"); } }}>
+                <label className="sr-only" htmlFor="intro-domain">Domain you own</label>
+                <input id="intro-domain" value={introDomain} onChange={(e) => setIntroDomain(e.target.value)} placeholder="yourdomain.com" autoComplete="off" spellCheck={false} maxLength={300} inputMode="url" />
+                <button className="btn" type="submit" disabled={!introDomain.trim()}>Check my domain</button>
+              </form>
               <div className="intro-actions">
-                <button className="btn" onClick={() => run("selftest")} disabled={busy}><PlayIcon />Run the self-test live</button>
-                <button className="btn ghost" onClick={() => setView("domains")}>Scan a domain you own</button>
+                <button className="btn ghost" onClick={() => run("selftest")} disabled={busy}><PlayIcon />Or run the self-test live</button>
               </div>
               <p className="intro-fine">Free, no account. Results stay in this browser and are deleted after {snap.publicMode.retentionDays} days without use. A domain is scanned only after you prove you own it with a DNS record. Fixes are proposed here, never applied.</p>
             </section>
@@ -647,7 +654,7 @@ export default function Console() {
             </>
           )}
 
-          {view === "domains" && <DomainScan onScan={run} running={busy} />}
+          {view === "domains" && <DomainScan onScan={run} running={busy} initialDomain={pendingDomain} onInitialUsed={clearPendingDomain} />}
 
           {view === "findings" && (
             <>
