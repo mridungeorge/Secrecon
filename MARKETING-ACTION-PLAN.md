@@ -1,5 +1,23 @@
 # Marketing action plan: SecRecon
 
+## Status (2026-12-15)
+
+George's call: marketing is not a goal, so keep what is cheap and useful and
+skip the rest.
+
+- **Applied:** link preview (title, description, Open Graph and Twitter
+  tags, 1200x630 image), canonical URL, icon, apple icon, manifest, theme
+  colour, `robots.txt`, `sitemap.xml`, `/login` noindex, and JSON-LD
+  (`SoftwareApplication` and `WebSite` only; `Organization` dropped). Fonts are
+  unchanged.
+- **Skipped on purpose:** analytics and launch measurement, ads, Search
+  Console and Bing, new pages and copy (What SecRecon is, FAQ, About,
+  Privacy), the `next/font` change, the content and backlink plan.
+- **Still worth doing before posting:** run LinkedIn Post Inspector on the
+  live URL (item C), and re-date the self-test authorisation (item I).
+
+The rest of this file is the original plan, kept for reference.
+
 Goes with `MARKETING-AUDIT.md`. Ordered by impact for the LinkedIn launch.
 Effort: S = under an hour, M = a few hours, L = a day or more.
 

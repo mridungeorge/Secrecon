@@ -1,14 +1,43 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
+const SITE = process.env.SECRECON_PUBLIC_URL?.trim() || "https://secrecon.georgemridun.dev";
+const TITLE = "SecRecon: defence-only AI security for systems you own";
+const DESCRIPTION =
+  "Assess your own web, AI, identity and code assets read-only, see findings mapped to MITRE ATT&CK, ATLAS and OWASP LLM Top 10, and approve every fix. Free demo.";
+
 export const metadata: Metadata = {
-  title: "SecRecon console",
-  description:
-    "Defence-only AI security console — run a multi-agent scan of your own AI app, review findings mapped to MITRE ATT&CK, ATLAS and OWASP LLM Top 10, and approve hardening.",
+  metadataBase: new URL(SITE),
+  title: TITLE,
+  description: DESCRIPTION,
+  applicationName: "SecRecon",
+  alternates: { canonical: "/" },
+  // The preview card LinkedIn and others show for a shared link. The image is app/opengraph-image.tsx.
+  openGraph: { type: "website", url: "/", siteName: "SecRecon", title: TITLE, description: DESCRIPTION, locale: "en_AU" },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
+
+export const viewport: Viewport = { themeColor: "#0a1320", colorScheme: "dark" };
 
 // Rendered per request so Next can stamp the CSP nonce (set in proxy.ts) onto its scripts.
 export const dynamic = "force-dynamic";
+
+/** Facts only (no ratings, reviews or user counts): what the product is, for search and AI engines. */
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      name: "SecRecon",
+      url: SITE,
+      applicationCategory: "SecurityApplication",
+      operatingSystem: "Web",
+      description: DESCRIPTION,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "AUD" },
+    },
+    { "@type": "WebSite", name: "SecRecon", url: SITE },
+  ],
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -21,7 +50,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <script
+          type="application/ld+json"
+          // Data, not code: escaped so no "<" can close the element.
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+        />
+        {children}
+      </body>
     </html>
   );
 }
