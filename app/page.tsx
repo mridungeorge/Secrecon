@@ -107,6 +107,13 @@ interface TraceLine {
   text: string;
 }
 const PHASE_NAMES = ["Authorize", "Inventory", "Assess", "Correlate", "Validate", "Defend", "Report", "Approve"];
+/** The public intro's scrolling ticker: what SecRecon actually does, no claims beyond the code. */
+const TICKER = [
+  "Read-only checks", "DNS ownership proof", "MITRE ATT&CK v20.1", "MITRE ATLAS v2026.11",
+  "OWASP LLM Top 10", "D3FEND hardening", "Attack chains", "Evidence-checked AI",
+  "Essential Eight view", "Human approval gate", "Append-only audit log", "No weaponised exploits",
+];
+
 type View = "dashboard" | "engagements" | "domains" | "scope" | "findings" | "compliance" | "trend" | "approvals" | "detections";
 const NAV: { group: string; items: [View, string][] }[] = [
   { group: "", items: [["dashboard", "Dashboard"]] },
@@ -456,7 +463,27 @@ export default function Console() {
         </header>
 
         <main>
-          {snap.publicMode && (
+          {snap.publicMode && view === "dashboard" && (
+            <section className="intro" aria-labelledby="intro-h">
+              <p className="intro-tag"><span className="intro-dot" aria-hidden="true" />Security recon</p>
+              <h2 id="intro-h">SecRecon</h2>
+              <p className="intro-sub">Defence-only AI security for systems you own</p>
+              <p className="intro-lede">Evidence-based assessment of your web surface, DNS, code, identity and AI apps. Every finding quotes its evidence and maps to MITRE ATT&amp;CK, ATLAS, OWASP and D3FEND, attack chains show how findings combine, and each fix is a proposal a named person approves.</p>
+              <div className="ticker">
+                {[0, 1].map((copy) => (
+                  <ul key={copy} aria-hidden={copy === 1 ? true : undefined}>
+                    {TICKER.map((t) => <li key={t}>{t}</li>)}
+                  </ul>
+                ))}
+              </div>
+              <div className="intro-actions">
+                <button className="btn" onClick={() => run("selftest")} disabled={busy}><PlayIcon />Run the self-test live</button>
+                <button className="btn ghost" onClick={() => setView("domains")}>Scan a domain you own</button>
+              </div>
+              <p className="intro-fine">Free, no account. Results stay in this browser and are deleted after {snap.publicMode.retentionDays} days without use. A domain is scanned only after you prove you own it with a DNS record. Fixes are proposed here, never applied.</p>
+            </section>
+          )}
+          {snap.publicMode && view !== "dashboard" && (
             <p className="pubnote" role="note">
               Public demo, no account needed. Your results are visible only in this browser and are deleted after {snap.publicMode.retentionDays} days without use. You can scan a domain only after proving you own it with a DNS record. Fixes are proposed here but never applied.
             </p>
