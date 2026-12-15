@@ -10,7 +10,7 @@ version: 1
 scopeId: secrecon-selftest
 
 attestation:
-  owner: "GEOSTACK (George)"
+  owner: "Reddara Labs (George)"
   signatory: "George"
   statement: >
     I own, or am authorised to assess, every asset in this manifest. This

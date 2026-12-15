@@ -5,7 +5,7 @@ context. Read this, then `README.md` (run + architecture detail).
 
 ## What SecRecon is
 
-A **defence-only**, multi-agent AI security platform (GEOSTACK, by George).
+A **defence-only**, multi-agent AI security platform (Reddara Labs, by George).
 Point it at assets you own or are authorised to assess; it runs a read-only,
 scope-gated engagement, maps findings to **MITRE ATT&CK v20.1 / MITRE ATLAS
 v2026.11 / OWASP LLM Top 10 2025 / OWASP Web Top 10**, proposes **D3FEND**

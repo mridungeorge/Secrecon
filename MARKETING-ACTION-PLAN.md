@@ -104,7 +104,7 @@ const jsonLd = {
       description: DESCRIPTION,
       offers: { "@type": "Offer", price: "0", priceCurrency: "AUD" },
     },
-    { "@type": "Organization", name: "GEOSTACK", url: "https://georgemridun.dev" },
+    { "@type": "Organization", name: "Reddara Labs", url: "https://georgemridun.dev" },
     { "@type": "WebSite", name: "SecRecon", url: SITE },
   ],
 };
@@ -134,7 +134,7 @@ followed by its current fallback stack). Then remove
 file still applies.
 
 Check the organisation name and URL in the JSON-LD before publishing; they
-are taken from the scope manifest ("GEOSTACK") and your site.
+are taken from the scope manifest ("Reddara Labs") and your site.
 
 ### 1. `app/opengraph-image.tsx` (new)
 

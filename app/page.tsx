@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DomainScan from "./DomainScan";
 import { assistantUrl, findingPrompt, runPrompt, type Assistant } from "@/lib/aiPrompt";
+import { redact } from "@/src/redactText";
 import { ComplianceView, IdentityRiskCard, TrendView, type Drift, type E8Report, type IdentityRisk } from "./Views";
 import { Count, Empty, Gauge, Icon, Meter, PlayIcon, Route, SEVS, SevBar, SevChip, countSev, sevClass, sevRank, sevSummary, withTransition, type Sev } from "./ui";
 
@@ -159,13 +160,45 @@ function AskAI({ prompt, what }: { prompt: string; what: string }) {
   return (
     <div className="askai">
       <div className="btnrow">
-        <button className="btn ghost sm" onClick={() => ask("claude")}>Ask Claude</button>
-        <button className="btn ghost sm" onClick={() => ask("chatgpt")}>Ask ChatGPT</button>
+        <button className="btn ghost sm" onClick={() => ask("claude")}>Open in Claude</button>
+        <button className="btn ghost sm" onClick={() => ask("chatgpt")}>Open in ChatGPT</button>
         <button className="btn ghost sm" onClick={() => copy().then((ok) => setNote(ok ? "Prompt copied." : "Copy failed: your browser blocked the clipboard."))}>Copy prompt</button>
       </div>
       <p className="fineprint">Opens a new tab with {what}, secrets removed. That service&apos;s own privacy terms apply.</p>
       {note && <p role="status" className="muted">{note}</p>}
     </div>
+  );
+}
+
+/** "Fix with Claude": the SiteRecon / RepoRecon section with the full prompt, open links and downloads. */
+function FixWithClaude({ prompt, findings }: { prompt: string; findings: Finding[] }) {
+  const [note, setNote] = useState("");
+  const copy = async () => { try { await navigator.clipboard.writeText(prompt); return true; } catch { return false; } };
+  const open = (a: Assistant) => {
+    window.open(assistantUrl(a, prompt), "_blank", "noopener,noreferrer");
+    copy().then((ok) => setNote(ok ? "Prompt copied. If the chat opens blank, paste it." : "Opened. Copy the prompt with the button and paste it."));
+  };
+  const download = (name: string, type: string, body: string) => {
+    const url = URL.createObjectURL(new Blob([body], { type }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: name });
+    a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const json = () => JSON.stringify(findings.map(({ id, checkId, assetRef, title, description, severity, evidence, mapping, cves, confidence }) => ({ id, checkId, assetRef, title, description, severity, evidence: evidence.map(redact), mapping, cves, confidence })), null, 2);
+  return (
+    <section className="panel fixai" id="fix-with-claude" aria-labelledby="fixai-h">
+      <div className="sechead"><h2 id="fixai-h">Fix with Claude</h2><span className="sub">{findings.length} finding{findings.length === 1 ? "" : "s"}</span></div>
+      <p className="prose">A prompt built from the findings above. Paste it into Claude, or ChatGPT, to get the exact changes.</p>
+      <textarea className="promptbox" readOnly value={prompt} aria-label="Fix prompt" rows={9} spellCheck={false} />
+      <div className="btnrow">
+        <button className="btn" onClick={() => copy().then((ok) => setNote(ok ? "Prompt copied." : "Copy failed: your browser blocked the clipboard. Select the text above and copy it."))}>Copy prompt</button>
+        <button className="btn ghost" onClick={() => open("claude")}>Open in Claude</button>
+        <button className="btn ghost" onClick={() => open("chatgpt")}>Open in ChatGPT</button>
+        <button className="btn ghost" onClick={() => download("secrecon-fix-prompt.md", "text/markdown", prompt + "\n")}>Download Markdown</button>
+        <button className="btn ghost" onClick={() => download("secrecon-findings.json", "application/json", json() + "\n")}>Download JSON</button>
+      </div>
+      <p className="fineprint">If a link opens a blank chat, the prompt is already on your clipboard, so just paste it. Secrets are removed before anything is copied. Claude and ChatGPT have their own privacy terms.</p>
+      {note && <p role="status" className="muted">{note}</p>}
+    </section>
   );
 }
 
@@ -704,12 +737,7 @@ export default function Console() {
                     <a className="btn ghost sm" href="/api/findings?format=csv">Export CSV</a>
                   </div>
                   <p className="resultcount" role="status">{filtered.length === shown.length ? `${shown.length} findings, most severe first` : `${filtered.length} of ${shown.length} findings`}</p>
-                  {filtered.length > 0 && (
-                    <details className="askrun">
-                      <summary>Plan the fixes with an AI assistant</summary>
-                      <AskAI prompt={runPrompt(filtered)} what={`the ${Math.min(filtered.length, 15)} most severe of these findings`} />
-                    </details>
-                  )}
+                  {filtered.length > 0 && <a className="jumpfix" href="#fix-with-claude">Get a prompt to fix {filtered.length === shown.length ? "all of these" : "these"} with Claude or ChatGPT</a>}
                   <div className="flist">
                     {filtered.map((f) => {
                       const act = actionFor(f.id);
@@ -758,6 +786,12 @@ export default function Console() {
                     })}
                     {filtered.length === 0 && <Empty title="No findings match these filters"><button className="btn ghost sm" onClick={() => { setSevFilter("all"); setSurfaceFilter("all"); setQuery(""); }}>Clear filters</button></Empty>}
                   </div>
+                  {filtered.length > 0 && (
+                    <FixWithClaude
+                      findings={filtered}
+                      prompt={runPrompt(filtered, (f) => actionFor((f as Finding).id)?.plan, snap.scopeId === "secrecon-selftest" ? "SecRecon's bundled lab targets" : activeScope?.label ?? "my systems")}
+                    />
+                  )}
                   {discovered.length > 0 && (
                     <section className="panel" style={{ marginTop: 24 }}>
                       <div className="sechead"><h2>Discovered, not in scope</h2><span className="sub tnum">{discovered.length}</span></div>
