@@ -4,7 +4,7 @@ import "./globals.css";
 const SITE = process.env.SECRECON_PUBLIC_URL?.trim() || "https://secrecon.georgemridun.dev";
 const TITLE = "SecRecon: defence-only AI security for systems you own";
 const DESCRIPTION =
-  "Assess your own web, AI, identity and code assets read-only, see findings mapped to MITRE ATT&CK, ATLAS and OWASP LLM Top 10, and approve every fix. Free demo.";
+  "Read-only security checks for assets you own: verify your domain for a web and DNS scan, or watch AI agents assess lab targets. Mapped to MITRE ATT&CK and OWASP.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),

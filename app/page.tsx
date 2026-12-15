@@ -528,7 +528,7 @@ export default function Console() {
               <p className="intro-tag"><span className="intro-dot" aria-hidden="true" />Security recon</p>
               <h2 id="intro-h">SecRecon</h2>
               <p className="intro-sub">Defence-only AI security for systems you own</p>
-              <p className="intro-lede">Evidence-based assessment of your web surface, DNS, code, identity and AI apps. Every finding quotes its evidence and maps to MITRE ATT&amp;CK, ATLAS, OWASP and D3FEND, attack chains show how findings combine, and each fix is a proposal a named person approves.</p>
+              <p className="intro-lede">Read-only, evidence-based security checks. Verify a domain you own for a web and DNS scan, or run the self-test on bundled lab targets, where AI agents propose possible attack chains. Findings quote their evidence and are mapped to MITRE ATT&amp;CK, ATLAS, OWASP and D3FEND, and each fix is a proposal a named person approves.</p>
               <div className="ticker">
                 {[0, 1].map((copy) => (
                   <ul key={copy} aria-hidden={copy === 1 ? true : undefined}>
