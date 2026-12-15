@@ -38,7 +38,7 @@ More: [Essential Eight compliance view](docs/screenshots/compliance.png).
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
   A["Scope manifest<br/>owner attestation + expiry"] --> B{"DNS ownership<br/>check"}
   B -- "not verified" --> X["Refused"]
   B -- "verified or lab" --> C["Assess, read-only<br/>web, DNS, identity,<br/>repos, cloud, AI apps"]
