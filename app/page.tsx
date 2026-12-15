@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DomainScan from "./DomainScan";
+import { assistantUrl, findingPrompt, runPrompt, type Assistant } from "@/lib/aiPrompt";
 import { ComplianceView, IdentityRiskCard, TrendView, type Drift, type E8Report, type IdentityRisk } from "./Views";
 import { Count, Empty, Gauge, Icon, Meter, PlayIcon, Route, SEVS, SevBar, SevChip, countSev, sevClass, sevRank, sevSummary, withTransition, type Sev } from "./ui";
 
@@ -144,6 +145,29 @@ const took = (a?: string, b?: string) => {
   const s = Math.round((Date.parse(b) - Date.parse(a)) / 1000);
   return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`;
 };
+
+/** Hand a finding (or a run) to a general AI assistant for a second opinion. Nothing is sent until a button is pressed. */
+function AskAI({ prompt, what }: { prompt: string; what: string }) {
+  const [note, setNote] = useState("");
+  const copy = async () => { try { await navigator.clipboard.writeText(prompt); return true; } catch { return false; } };
+  const ask = (a: Assistant) => {
+    const name = a === "claude" ? "Claude" : "ChatGPT";
+    const url = assistantUrl(a, prompt);
+    window.open(url, "_blank", "noopener,noreferrer");
+    copy().then((ok) => setNote(url.includes("?q=") ? `Opened ${name} with the prompt filled in.` : ok ? `The prompt is long, so it was copied: paste it into ${name}.` : `Opened ${name}. Copy the prompt with the button and paste it there.`));
+  };
+  return (
+    <div className="askai">
+      <div className="btnrow">
+        <button className="btn ghost sm" onClick={() => ask("claude")}>Ask Claude</button>
+        <button className="btn ghost sm" onClick={() => ask("chatgpt")}>Ask ChatGPT</button>
+        <button className="btn ghost sm" onClick={() => copy().then((ok) => setNote(ok ? "Prompt copied." : "Copy failed: your browser blocked the clipboard."))}>Copy prompt</button>
+      </div>
+      <p className="fineprint">Opens a new tab with {what}, secrets removed. That service&apos;s own privacy terms apply.</p>
+      {note && <p role="status" className="muted">{note}</p>}
+    </div>
+  );
+}
 
 function Badges({ f }: { f: Finding }) {
   const m = f.mapping;
@@ -680,6 +704,12 @@ export default function Console() {
                     <a className="btn ghost sm" href="/api/findings?format=csv">Export CSV</a>
                   </div>
                   <p className="resultcount" role="status">{filtered.length === shown.length ? `${shown.length} findings, most severe first` : `${filtered.length} of ${shown.length} findings`}</p>
+                  {filtered.length > 0 && (
+                    <details className="askrun">
+                      <summary>Plan the fixes with an AI assistant</summary>
+                      <AskAI prompt={runPrompt(filtered)} what={`the ${Math.min(filtered.length, 15)} most severe of these findings`} />
+                    </details>
+                  )}
                   <div className="flist">
                     {filtered.map((f) => {
                       const act = actionFor(f.id);
@@ -718,6 +748,8 @@ export default function Console() {
                                   {ticketing && <button className="btn ghost sm" onClick={() => raiseTicket(f)}>Create {ticketing} ticket</button>}
                                 </div>
                                 {msg[f.id] && <p role="status" className="muted">{msg[f.id]}</p>}
+                                <div className="label">Get a second opinion</div>
+                                <AskAI prompt={findingPrompt(f, act?.plan)} what="this finding's details and proposed fix" />
                               </div>
                             </div>
                           )}
