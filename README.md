@@ -19,6 +19,8 @@ It never attacks a third party and never produces a weaponised exploit.
 
 It is one TypeScript core with two faces: a web console (Next.js) and a CLI.
 
+**Try it:** [secrecon.georgemridun.dev](https://secrecon.georgemridun.dev), the public demo. No account; it runs the bundled lab self-test, or a domain you prove you own.
+
 <p align="center">
   <img src="docs/demo/tour.gif" alt="A tour of the console: the dashboard counts up a recorded self-test run, then the analyst brief, findings, approvals and the Essential Eight view" width="100%">
 </p>
@@ -65,7 +67,7 @@ Read this before relying on a result.
 | Bundled lab target (self-test) | Proven. The benchmark finds 26 of 26 planted weaknesses with no false positives; automated tests and a browser walkthrough pass. |
 | Real targets | Not yet proven. No accuracy figures exist for real estates. Treat findings on real assets as leads to confirm. |
 | Multi-user mode (Supabase sign-in, per-tenant row security) | Built, not yet verified against a live project. Run `npm run verify:rls` before the first sign-in. |
-| Public demo mode (`SECRECON_PUBLIC=1`) | Works locally: one workspace per browser, no accounts, limits, 7-day deletion, and an instant example run (a real recorded lab run, labelled as one). Not yet deployed. |
+| Public demo mode (`SECRECON_PUBLIC=1`) | Works locally: one workspace per browser, no accounts, limits, 7-day deletion, and an instant example run (a real recorded lab run, labelled as one). Live at https://secrecon.georgemridun.dev. |
 | Single-box mode | Works. With `SECRECON_STORE_FILE` set, data survives restarts. A production server with sign-in off refuses to serve. |
 | AI analysis | Advisory. See "What the AI may and may not say" below. |
 
