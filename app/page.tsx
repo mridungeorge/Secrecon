@@ -205,6 +205,12 @@ function AttackChains({ a, findings, onOpen }: { a: Analysis; findings: Finding[
   );
 }
 
+/** "nvidia:nvidia/main-model (+ nvidia/backup)" → "main-model + backup": the main model first, and a backup only when it answered. */
+function modelLabel(source: string): string {
+  const [main, backup] = source.split(" (+ ");
+  return backup ? `${main!.split("/").pop()} + backup` : main!.split("/").pop()!;
+}
+
 export default function Console() {
   const [view, setViewRaw] = useState<View>("dashboard");
   /** Changing section is a joined transition, and each section starts at its top. */
@@ -413,7 +419,7 @@ export default function Console() {
           ))}
         </nav>
         <div className="foot">
-          <span className="mono">{snap.analysis ? (snap.analysis.source === "deterministic" ? "no model routed" : snap.analysis.source.split("/").pop()) : "idle"}</span>
+          <span className="mono" title={snap.analysis?.source}>{snap.analysis ? (snap.analysis.source === "deterministic" ? "no model routed" : modelLabel(snap.analysis.source)) : "idle"}</span>
           <span>v{process.env.NEXT_PUBLIC_APP_VERSION}</span>
         </div>
       </aside>
