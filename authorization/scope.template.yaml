@@ -6,15 +6,15 @@
 #     npm run cli -- verify <domain>          # prints the TXT record to publish
 # Run:  SECRECON_TENANT=dev npm run cli -- authorization/scope.yaml
 #
-# REVIEW BEFORE USE: the attestation below was drafted for George at his request.
-# Read it, correct anything that is wrong, and re-date it; it is your signature.
+# Copy this file to authorization/scope.yaml (git ignores that path), replace the
+# placeholders with your own assets, and date the attestation: it is your signature.
 
 version: 1
-scopeId: geostack-estate
+scopeId: my-estate
 
 attestation:
-  owner: "GEOSTACK (George)"
-  signatory: "George"
+  owner: "Your organisation"
+  signatory: "Your name"
   statement: >
     I own, or am authorised to assess, every asset in this manifest. This
     assessment is defensive, read-only and inward-facing.
@@ -26,13 +26,13 @@ policy:
   allowChangeProposals: true
   inference: local            # findings stay on this machine (Ollama). "nvidia" also needs SECRECON_NIM_TENANTS.
   approvers:
-    - "George"
+    - "Your name"
 
 assets:
   # 1) Surface / web: headers, cookies, HTTP→HTTPS, certificate expiry.
-  - { kind: surface, type: host, value: "https://georgemridun.dev" }
+  - { kind: surface, type: host, value: "https://example.com" }
   # 1+2) DNS email security (SPF/DKIM/DMARC) + credential exposure (HIBP_API_KEY).
-  - { kind: surface, type: domain, value: "georgemridun.dev" }
+  - { kind: surface, type: domain, value: "example.com" }
 
   # 3) Cloud / identity (AZURE_TENANT_ID / AZURE_CLIENT_ID / AZURE_CLIENT_SECRET).
   #    The value must be the tenant id or one of the tenant's verified domains.

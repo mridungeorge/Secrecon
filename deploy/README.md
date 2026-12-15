@@ -30,7 +30,7 @@ Or by hand:
 NODE_ENV=production
 PORT=3002
 SECRECON_PUBLIC=1
-SECRECON_STORE_FILE=/home/george_mridunus1/secrecon/data/store/store.json
+SECRECON_STORE_FILE=/home/YOUR_VM_USER/secrecon/data/store/store.json
 SECRECON_VERIFY_SECRET=            # 32+ random characters: openssl rand -base64 48
 # Limits (these are the defaults):
 # SECRECON_PUBLIC_RUNS_PER_IP=3          runs per address per hour
@@ -61,7 +61,7 @@ PORT=3002
 # it sits behind Caddy's password and listens on loopback only.
 SECRECON_ALLOW_NO_AUTH=1
 # Keep engagements, decisions and verified domains across restarts.
-SECRECON_STORE_FILE=/home/george_mridunus1/secrecon/data/store/store.json
+SECRECON_STORE_FILE=/home/YOUR_VM_USER/secrecon/data/store/store.json
 # The name approvals are recorded under; must be in the scope's approvers.
 SECRECON_APPROVER=George
 # Copy this from your local .env.local. The DNS ownership record is derived

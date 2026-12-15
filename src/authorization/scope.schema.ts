@@ -21,7 +21,7 @@ export const AttestationSchema = z.object({
     .string()
     .min(20)
     .describe(
-      "e.g. 'I confirm Howards Storage World owns or is contractually " +
+      "e.g. 'I confirm Acme Pty Ltd owns or is contractually " +
         "authorised to assess every asset in this manifest.'",
     ),
   signedAt: z.string().datetime(),

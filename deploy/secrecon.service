@@ -4,9 +4,9 @@ After=network.target
 
 [Service]
 Type=simple
-# Adjust User and WorkingDirectory to match the VM (mirrors the RepoRecon unit).
-User=george_mridunus1
-WorkingDirectory=/home/george_mridunus1/secrecon
+# setup-public.sh fills in User and WorkingDirectory; edit them by hand otherwise.
+User=YOUR_VM_USER
+WorkingDirectory=/home/YOUR_VM_USER/secrecon
 Environment=NODE_ENV=production
 EnvironmentFile=/etc/secrecon/secrecon.env
 # Loopback only: the console is reached through Caddy (TLS + password), never on :3002 directly.

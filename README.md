@@ -389,7 +389,8 @@ loopback; findings never leave the machine). `nvidia` needs both
 Fallback only moves toward more private (nvidia → local → none); a missing local
 model never falls back to a cloud API.
 
-Real estate: `authorization/scope.yaml`. Run it with
+Real estate: copy `authorization/scope.template.yaml` to `authorization/scope.yaml`
+(git ignores it), fill in your own assets and attestation, then run it with
 `SECRECON_TENANT=dev npm run cli -- authorization/scope.yaml`.
 
 ## v2.2 — hardening and production readiness
