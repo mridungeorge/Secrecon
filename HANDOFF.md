@@ -7,8 +7,8 @@ context. Read this, then `README.md` (run + architecture detail).
 
 A **defence-only**, multi-agent AI security platform (GEOSTACK, by George).
 Point it at assets you own or are authorised to assess; it runs a read-only,
-scope-gated engagement, maps findings to **MITRE ATT&CK v20 / MITRE ATLAS
-v2026.09 / OWASP LLM Top 10 2025 / OWASP Web Top 10**, proposes **D3FEND**
+scope-gated engagement, maps findings to **MITRE ATT&CK v20.1 / MITRE ATLAS
+v2026.11 / OWASP LLM Top 10 2025 / OWASP Web Top 10**, proposes **D3FEND**
 hardening with human approval, and streams a live agent trace. Sits beside
 RepoRecon/SiteRecon as the third "-Recon". The differentiator is defending
 against AI-driven attacks (prompt injection, agent abuse, model exfiltration)

@@ -5,9 +5,11 @@ import { VISITOR_COOKIE, isPublic, retentionDays, visitorId } from "@/lib/public
 
 /**
  * Runs on every request (Next 16 "proxy", formerly middleware):
- *  1. sets a per-request nonce-based Content-Security-Policy, and
- *  2. when auth is on, refreshes the Supabase session and sends signed-out
- *     users to /login. With auth off (local dev) step 2 is skipped.
+ *  0. in production with sign-in off and no opt-out, refuses with 503 (except /api/health);
+ *  1. sets a per-request nonce-based Content-Security-Policy;
+ *  2. in public mode, gives a browser without one its own workspace cookie; and
+ *  3. when auth is on, refreshes the Supabase session and sends signed-out
+ *     users to /login. With auth off (local dev) step 3 is skipped.
  */
 function contentSecurityPolicy(nonce: string): string {
   const dev = process.env.NODE_ENV !== "production";

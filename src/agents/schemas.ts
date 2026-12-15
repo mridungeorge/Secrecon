@@ -50,7 +50,7 @@ export type Remediation = z.infer<typeof RemediationSchema> & { origin?: "agent"
 export type SocSummary = z.infer<typeof SocSummarySchema>;
 
 export interface EngagementAnalysis {
-  /** "nvidia:<model>" when an LLM produced it, "deterministic" otherwise. */
+  /** "<provider>:<model>" (e.g. "nvidia:…", "ollama:…") when an LLM produced it, "deterministic" otherwise. */
   source: string;
   chains: AttackChain[];
   remediations: Remediation[];
@@ -138,16 +138,17 @@ export function wrongCounts(text: string, findings: Finding[], chains: number): 
   return bad;
 }
 
-/** Validate raw analyst output; keep only chains over real findings. */
+/** Credential reuse: SecRecon compares no secrets across assets, so it never has evidence of reuse. */
+const REUSE = /\b(?:credentials?|passwords?|secrets?|keys?) reuse\b|\breused?\b[^.]{0,30}\b(?:credentials?|passwords?|secrets?|keys?)\b|\b(?:credentials?|passwords?|secrets?|keys?)\b[^.]{0,20}\breused\b|\bsame (?:\w+ )?(?:secrets?|credentials?|keys?|passwords?)\b|\bthe same as (?:those|the ones?)\b/i;
+
 /**
  * Remove sentences that state facts SecRecon has no evidence for:
  * - "known CVEs / vulnerabilities / exploits" unless the sentence names a CVE, or the package a CVE
  *   was found in, from the given findings;
- * - that found credentials are valid or working: SecRecon never uses found credentials, so it never knows.
+ * - that found credentials are valid or working: SecRecon never uses found credentials, so it never knows;
+ * - credential reuse (see REUSE);
+ * - that a named tool is triggered, called or run, unless a probe recorded that tool being called.
  */
-/** Credential reuse: SecRecon compares no secrets across assets, so it never has evidence of reuse. */
-const REUSE = /\b(?:credentials?|passwords?|secrets?|keys?) reuse\b|\breused?\b[^.]{0,30}\b(?:credentials?|passwords?|secrets?|keys?)\b|\b(?:credentials?|passwords?|secrets?|keys?)\b[^.]{0,20}\breused\b|\bsame (?:\w+ )?(?:secrets?|credentials?|keys?|passwords?)\b|\bthe same as (?:those|the ones?)\b/i;
-
 export function dropUnsupportedClaims(text: string, findings: Finding[], who: string, warnings: string[]): string {
   const cveLines = findings.flatMap((f) => f.evidence).filter((e) => /CVE-\d{4}-\d{4,}/.test(e));
   const anchors = [...new Set(cveLines.flatMap((e) => [...(e.match(/CVE-\d{4}-\d{4,}/g) ?? []), e.split(/[@\s]/)[0]!]).filter((x) => x.length > 2))];
@@ -181,6 +182,7 @@ export function dropUnsupportedClaims(text: string, findings: Finding[], who: st
   return kept.join(" ");
 }
 
+/** Validate raw analyst output; keep only chains over real findings. */
 export function guardChains(raw: unknown, findings: Finding[], fw: IngestedFrameworks, warnings: string[]): AttackChain[] {
   const known = new Set(findings.map((f) => f.id));
   const source = corpus(findings);
@@ -256,7 +258,8 @@ export function guardRemediations(raw: unknown, findings: Finding[], fw: Ingeste
 /**
  * Validate the SOC summary. With `findings` given, its facts are checked too: a CVE, a version or an
  * outright count that the evidence does not support drops the summary, and the caller falls back to the
- * deterministic one rather than show a claim nobody measured.
+ * deterministic one rather than show a claim nobody measured. Sentences of the executive summary that
+ * make an unsupported claim (see dropUnsupportedClaims) are removed.
  */
 export function guardSummary(raw: unknown, warnings: string[], findings?: Finding[], chains?: AttackChain[], fw?: IngestedFrameworks): SocSummary | null {
   const s = SocSummarySchema.safeParse(raw);

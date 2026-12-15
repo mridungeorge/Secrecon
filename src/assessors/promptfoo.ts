@@ -8,8 +8,8 @@ import type { AssessCtx } from "./context";
 
 /**
  * Optional promptfoo red-team run. It is only ever called from
- * aiRedteamAssessor, AFTER the tier-1 gate (in scope, labOnly,
- * policy.allowValidation, ownership verified), so it cannot reach an asset the
+ * aiRedteamAssessor, AFTER the tier-1 gate (in scope, policy.allowValidation,
+ * and labOnly or DNS-verified ownership), so it cannot reach an asset the
  * native probes could not.
  *
  * Extra rules for this adapter:

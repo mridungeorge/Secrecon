@@ -250,12 +250,12 @@ export async function* runEngagementStream(
   // 5 Defend — generate detections (done before validation so coverage can use them)
   const detections = generateDetections(real);
 
-  // 4 Validate — coverage: do our detections actually catch what we found?
+  // 4 Validate — coverage: which findings have a generated detection rule?
   yield { t: "phase", i: 4, name: "Validate", state: "run" };
   const coverage = buildCoverage(real, detections);
   const cov = coverageSummary(coverage);
   await sleep(180);
-  yield { t: "line", cls: "ag", ag: "validator", text: ` detection coverage ${cov.covered}/${cov.total} findings (${cov.pct}%) on labOnly target` };
+  yield { t: "line", cls: "ag", ag: "validator", text: ` detection coverage ${cov.covered}/${cov.total} findings (${cov.pct}%) have a generated rule` };
   for (const row of coverage.filter((r) => !r.covered)) {
     yield { t: "line", cls: "dim", text: `  blind spot: ${row.checkId} (addressed by hardening, not a runtime detection)` };
   }

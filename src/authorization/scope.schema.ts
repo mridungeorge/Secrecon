@@ -187,8 +187,9 @@ const SurfaceAsset = z.object({
   labOnly: z.boolean().default(false),
   /**
    * The operator attests they OWN this host (not merely "may read it").
-   * Required, with labOnly + policy.allowValidation + policy.allowPortScan +
-   * DNS-verified ownership, before the port scanner will connect to it.
+   * Required, with policy.allowValidation + policy.allowPortScan, and the host
+   * either labOnly or DNS-verified as owned, before the port scanner will
+   * connect to it (and, with an `ssh` block, before the host audit runs).
    */
   owned: z.boolean().default(false),
   /**
@@ -263,14 +264,16 @@ export const ScopeManifestSchema = z.object({
   assets: z.array(AssetSchema).min(1),
   /**
    * Hard global switches. Default posture is the safest one.
-   * `allowValidation` must be explicitly true before ANY tier-1
-   * adversary-emulation runs, and even then only against labOnly assets.
+   * `allowValidation` must be explicitly true before ANY tier-1 probe runs.
+   * Even then, a probe runs only against a labOnly asset or one whose
+   * ownership is DNS-verified (each assessor re-checks this itself).
    */
   policy: z
     .object({
       allowValidation: z.boolean().default(false),
-      /** Tier-2 hardening changes are always proposal-only here; the host
-       *  app applies them after approval. This flag just records intent. */
+      /** Records intent only; nothing reads it. Tier-2 changes are always
+       *  proposals, applied (if at all) through src/remediation after a named
+       *  approver approves them. */
       allowChangeProposals: z.boolean().default(true),
       /**
        * Where the AI agents' inference may run for this scope (see

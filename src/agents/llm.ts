@@ -59,7 +59,8 @@ export function extractJson(text: string): unknown {
 const RETRYABLE = new Set([429, 500, 502, 503, 504]);
 
 /**
- * One chat completion, parsed as JSON. Retries once on rate-limit / 5xx / empty reply. When the model
+ * One chat completion, parsed as JSON. Retries once on a network error or timeout, rate-limit / 5xx, or
+ * an empty reply. When the model
  * still does not answer and `cfg.fallbackModel` is set, that model is asked once; `onFallback` reports it
  * so the caller can say which model wrote the answer.
  */

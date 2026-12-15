@@ -122,8 +122,8 @@ export async function runEngagement(
     }
   }
 
-  // 2) ANALYSE — the AI agent team (advisory; see src/agents). Falls back to
-  //    deterministic output without NVIDIA_API_KEY.
+  // 2) ANALYSE — the AI agent team (advisory; see src/agents). Inference is routed by
+  //    resolveInference (local-first); with no model routed the analysis is deterministic.
   const routed = resolveInference(scope.manifest.policy.inference, opts.tenantId ?? "cli");
   audit.write("inference_routed", { mode: scope.manifest.policy.inference, reason: routed.reason });
   opts.onNote?.(`inference: ${routed.reason}`);

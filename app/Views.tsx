@@ -161,7 +161,7 @@ export function TrendView({ scopeKey, scopeId, cadence, drift, canSchedule, onCa
           ) : (
             <dl className="facts stack"><div><dt>Schedule</dt><dd><span className="mono">{cadence ?? "off"}</span> (set policy.cadence in the manifest file)</dd></div></dl>
           )}
-          <p className="fineprint">A scheduled run does read-only checks, then alerts on new high or critical findings and newly discovered assets. It never probes actively, approves or applies anything.</p>
+          <p className="fineprint">A scheduled run does read-only checks, then alerts on new or worsened high or critical findings and newly discovered assets. It never probes actively, approves or applies anything.</p>
         </section>
       </div>
       {drift && (

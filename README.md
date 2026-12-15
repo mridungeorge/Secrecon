@@ -1,7 +1,7 @@
 # SecRecon
 
 A defence-only security platform for assets you own. It assesses them read-only,
-maps what it finds to MITRE ATT&CK v20.1, MITRE ATLAS v2026.09 and the OWASP LLM
+maps what it finds to MITRE ATT&CK v20.1, MITRE ATLAS v2026.11 and the OWASP LLM
 Top 10 (2025), and proposes MITRE D3FEND hardening that a named person approves.
 It never attacks a third party and never produces a weaponised exploit.
 
@@ -234,12 +234,13 @@ for f in supabase/migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -
 
 ## v4 — adversary emulation for validation (detection coverage)
 
-The point of the platform: not just "are you exposed" but "if this happened for
-real, would your defences catch it?"
+The aim: not just "are you exposed" but "if this happened for real, is there a
+detection for it?" SecRecon writes the rules; it does not run them against a
+target, so coverage means "a rule exists for this finding", not "the rule fired".
 
 - `lib/detections.ts` generates Sigma / KQL / input-filter rules from findings.
-- `lib/validation.ts` builds a **coverage matrix** — each finding marked caught
-  (a detection covers its technique) or not. A config weakness like excessive
+- `lib/validation.ts` builds a **coverage matrix** — each finding marked covered
+  (a generated rule lists its check) or not. A config weakness like excessive
   agency shows as *hardening only* (no runtime detection) — an honest gap, not a
   miss. The Detections tab shows the matrix and the generated rules; the
   dashboard shows the coverage %.
@@ -249,7 +250,7 @@ real, would your defences catch it?"
 **Auth (community mode).** With Supabase env set, sign-in is on and the tenant
 comes from the session:
 - `/login` — email/password sign-in & workspace sign-up (`app/login`).
-- `middleware.ts` — refreshes the session and guards routes (no-op in dev).
+- `proxy.ts` (Next 16's middleware) — refreshes the session and guards routes (no-op in dev).
 - `/api/auth/provision` — bootstraps a tenant + profile for a new user (service
   role, idempotent).
 - `resolveTenantId` reads `profiles.tenant_id` under the user's JWT.

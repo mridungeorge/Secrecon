@@ -12,7 +12,7 @@ export interface Drift {
   /** Same finding as before, but worse: higher severity or a higher count (e.g. more breached accounts). */
   worsened: FindingRef[];
   unchanged: number;
-  /** What a notification is sent for: new high/critical findings and newly discovered assets. */
+  /** What a notification is sent for: new or worsened high/critical findings, and newly discovered assets. */
   alertable: FindingRef[];
 }
 

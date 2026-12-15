@@ -16,7 +16,7 @@ import type { Asset, ScopeManifest } from "../../src/authorization/scope.schema"
 import { parseScope } from "../../src/authorization/loadScope";
 
 /**
- * Supabase-backed store (v3 production path). Activated when SUPABASE_URL and
+ * Supabase-backed store (the multi-tenant path). Activated when SUPABASE_URL and
  * SUPABASE_SERVICE_ROLE_KEY are set. Writes carry an explicit tenant_id and
  * reads filter by it (defence in depth); the hard isolation boundary is RLS
  * in supabase/migrations/0001_init.sql, enforced on any client that reaches

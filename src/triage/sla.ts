@@ -18,7 +18,7 @@ export interface TriageRecord {
   note?: string;
 }
 
-/** Days to remediate by severity (Essential-Eight-flavoured; critical is tightest). */
+/** Days to remediate by severity. SecRecon's own defaults (critical is tightest), not ASD-mandated timeframes. */
 export const SLA_DAYS: Record<Severity, number | null> = { critical: 7, high: 30, medium: 90, low: 180, info: null };
 
 /** True when this state still counts against the SLA clock (not closed out). */

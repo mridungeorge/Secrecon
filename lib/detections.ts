@@ -3,9 +3,9 @@ import type { DetectionRule } from "./db/types";
 
 /**
  * Blue-team detection generation. Each finding type maps to one or more
- * detection rules that would catch the technique at runtime. The rule lists
- * the checkIds it covers, which the coverage runner (lib/validation) uses to
- * prove — on the labOnly target — whether the defence actually fires.
+ * detection rules meant to catch the technique at runtime. The rule lists
+ * the checkIds it covers, which the coverage view (lib/validation) uses to
+ * show which findings have a rule. The rules are not run against a target.
  *
  * Note: excessive agency is a configuration weakness, not a runtime event,
  * so it has no detection here — it is addressed by a tier-2 hardening action

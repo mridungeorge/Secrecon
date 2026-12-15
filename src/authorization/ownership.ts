@@ -184,8 +184,7 @@ const hostnameOf = (value: string) => {
   try { return new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`).hostname.toLowerCase(); } catch { return value.toLowerCase(); }
 };
 
-/** The challenge record may sit on the host itself or any parent domain (2+ labels). */
-/** True when the tenant's DNS TXT challenge is published on the host or a parent domain. */
+/** True when the tenant's DNS TXT challenge is published on the host or any parent domain (2+ labels). */
 export async function ownsHost(tenantId: string, host: string, resolveTxt?: TxtResolver, secret?: string): Promise<boolean> {
   const labels = host.split(".");
   for (let i = 0; i <= labels.length - 2; i++) {
@@ -201,7 +200,7 @@ export async function ownsHost(tenantId: string, host: string, resolveTxt?: TxtR
  *   - a labOnly reserved name (.test etc., fixture data only, never resolved), or
  *   - a public host whose DNS carries this tenant's challenge record, and which
  *     resolves only to public addresses.
- * labOnly does NOT waive this: tier-1 probes need labOnly AND verified ownership.
+ * labOnly does NOT waive this for a public host: it still needs the challenge record.
  * Cloud and repo assets are verified by their own credentials (see those assessors).
  */
 export async function assertAssetsVerified(

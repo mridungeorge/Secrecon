@@ -21,10 +21,10 @@ const GRANTS: Record<Role, Permission[]> = {
   admin: ["view", "triage", "scan", "approve", "remediate", "admin"],
 };
 
-/** Normalise an untrusted string to a known role, defaulting to the least-privileged viewer. */
 /** Profile values from before RBAC (0001: owner | member), until migration 0006 has converted them. */
 const LEGACY: Record<string, Role> = { owner: "admin", member: "analyst" };
 
+/** Normalise an untrusted string to a known role, defaulting to the least-privileged viewer. */
 export function roleOf(value: string | null | undefined): Role {
   if (ROLES.includes(value as Role)) return value as Role;
   return (value && LEGACY[value]) || "viewer";

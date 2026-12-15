@@ -60,7 +60,7 @@ export interface E8Row {
   assessed: boolean;
   /** Plain statement of what the evidence shows. */
   indication: string;
-  /** Highest maturity level the evidence still allows (0..3), or null when not assessed / nothing failed. */
+  /** Highest maturity level the evidence still allows (0..2: one below the lowest failed level), or null when not assessed / nothing failed. */
   ceiling: 0 | 1 | 2 | null;
   controls: { id: string; level: number; statement: string; failed: boolean }[];
   evidence: { findingId: string; title: string; severity: string }[];

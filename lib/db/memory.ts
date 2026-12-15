@@ -11,7 +11,7 @@ import type { ScopeManifest } from "../../src/authorization/scope.schema";
 /**
  * Default dev/single-process store. Keyed by tenant so the shape matches the
  * Supabase adapter; decisions are also written to the on-disk append-only
- * audit log. v3 production uses the Supabase adapter with RLS instead.
+ * audit log. A multi-tenant deployment uses the Supabase adapter with RLS instead.
  *
  * Given a `file`, every change is also written there (owner-only, atomic
  * rename) and read back on start, so a single-box install keeps its

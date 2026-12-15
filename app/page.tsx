@@ -518,7 +518,7 @@ export default function Console() {
                   <div className="covline">
                     <div className="row"><span>Detection coverage</span><b className="tnum">{cov ?? 0}%</b></div>
                     <Meter value={cov ?? 0} label={`Detection coverage ${cov ?? 0} percent`} tone={cov === 100 ? "good" : ""} />
-                    <small>{caught} of {snap.coverage.length} findings would be caught by a generated rule</small>
+                    <small>{caught} of {snap.coverage.length} findings have a generated detection rule</small>
                   </div>
                 </section>
               </div>
@@ -777,7 +777,7 @@ export default function Console() {
               {!hasRun ? <Empty title="No detections yet"><p>Run an engagement to generate detection rules and coverage.</p></Empty> : (
                 <>
                   <section className="panel covhero">
-                    <div className="statline"><b className="tnum">{caught}</b><span>of {snap.coverage.length} findings would be caught by a generated rule</span></div>
+                    <div className="statline"><b className="tnum">{caught}</b><span>of {snap.coverage.length} findings have a generated detection rule</span></div>
                     <Meter value={cov ?? 0} label={`Detection coverage ${cov ?? 0} percent`} tone={cov === 100 ? "good" : ""} />
                     <p className="fineprint">No detection rule was generated for the other {snap.coverage.length - caught}. For those, the proposed hardening in Approvals is the control.</p>
                   </section>

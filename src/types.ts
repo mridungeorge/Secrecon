@@ -106,9 +106,8 @@ export enum ActionTier {
   READ = "tier0_read",
   /**
    * Benign, documented adversary-emulation / detection validation
-   * (e.g. an Atomic Red Team atomic) run ONLY against a target the
-   * scope manifest explicitly flags `labOnly: true`. Human approval
-   * required every time.
+   * run ONLY against a target the scope manifest explicitly flags
+   * `labOnly: true`. Human approval required every time.
    */
   VALIDATE = "tier1_validate",
   /**

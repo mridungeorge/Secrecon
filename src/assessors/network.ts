@@ -17,9 +17,9 @@ import { SENSITIVE_PORTS } from "./cspm";
  *   - the host is labOnly, OR its ownership is DNS-verified. The engine gate
  *     verifies every real asset before any assessor runs; a real host is
  *     checked AGAIN here, immediately before the first connection.
- * This is the one tier-1 check allowed on a real (non-labOnly) host, because
- * it only opens connections to a host the operator has proven they control.
- * Every other active probe stays labOnly. An unattended (scheduled) run has
+ * Like the AI red-team probes and the SSH host audit, it may run on a real
+ * (non-labOnly) host only because that host's ownership is proven by DNS. The
+ * opt-in active-testing layer stays labOnly loopback. An unattended (scheduled) run has
  * allowPortScan switched off, so this never runs without a person starting it.
  * A discovered-but-unlisted host can never reach this code: assessors only
  * ever receive manifest assets.

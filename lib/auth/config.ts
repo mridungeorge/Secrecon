@@ -1,5 +1,5 @@
 /**
- * Auth configuration. SecRecon runs in two modes:
+ * Auth configuration. Sign-in is off or on (public mode, lib/public.ts, is a variant of off):
  *   - dev (default): no Supabase env → auth is OFF, everything runs under the
  *     single DEV_TENANT. Nothing here forces a login for local work.
  *   - community/production: SUPABASE_URL + the keys below → auth is ON, each
@@ -12,7 +12,7 @@ export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.
 export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 export const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 
-/** Auth + persistence are enabled only when the public client env is present. */
+/** Sign-in is enabled only when the public Supabase client env is present (persistence is chosen separately, in lib/store.ts). */
 export function isAuthEnabled(): boolean {
   return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 }
