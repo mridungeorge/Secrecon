@@ -1,0 +1,11 @@
+# Public demo block (SECRECON_PUBLIC=1). Add to the VM's Caddyfile beside the
+# RepoRecon/SiteRecon blocks. No password: the app gives each browser its own
+# workspace. Indexing is allowed (the app's robots.txt keeps /api and /login out).
+# The app listens on 127.0.0.1:3002 only; Caddy terminates TLS.
+secrecon.georgemridun.dev {
+    encode zstd gzip
+    # flush_interval -1: stream the live agent trace (SSE) without buffering.
+    reverse_proxy 127.0.0.1:3002 {
+        flush_interval -1
+    }
+}

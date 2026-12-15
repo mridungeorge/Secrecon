@@ -16,6 +16,14 @@
 
 ## Public demo setup
 
+Quick path: point a DNS A record for `secrecon.georgemridun.dev` at the VM, clone
+the repo on the VM, then run `./deploy/setup-public.sh` from the repo root. It
+builds, writes the env file below (asking for the NVIDIA key, generating the
+verify secret), installs the service, appends `deploy/Caddyfile.public` and
+validates Caddy before reloading. Re-running it changes nothing that exists.
+
+Or by hand:
+
 `/etc/secrecon/secrecon.env` (root-owned, mode 600):
 
 ```bash
@@ -39,8 +47,7 @@ SECRECON_VERIFY_SECRET=            # 32+ random characters: openssl rand -base64
 ```
 
 Do not set `SECRECON_SCOPE_FILE` or put your estate scope on this box: run your
-own estate locally. Use the Caddy block without `basic_auth` (the comment in
-`deploy/Caddyfile.snippet` shows which lines to drop). Each run costs about ten
+own estate locally. Use `deploy/Caddyfile.public` (no password, indexing allowed). Each run costs about ten
 NVIDIA calls; the limits above cap that at 100 runs a day.
 
 ## Private single-user setup
